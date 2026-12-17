@@ -285,26 +285,57 @@ export async function sendBaileysImage(
 
   if (jid === 'status@broadcast') {
     const myRawId = entry.sock.user?.id || '';
-    const myLid = entry.sock.user?.lid || '';
     const myDigits = myRawId
       ? myRawId.split(':')[0].split('@')[0].replace(/\D/g, '')
       : phoneNumber.replace(/\D/g, '');
     const myJid = `${myDigits}@s.whatsapp.net`;
 
-    // Monta statusJidList com seu próprio JID + LID + contatos reais sincronizados
+    // Normaliza qualquer JID removendo o sufixo ":device" (ex: 5571...:14@s.whatsapp.net -> 5571...@s.whatsapp.net)
+    const normalizeUserJid = (raw?: string): string | null => {
+      if (!raw || typeof raw !== 'string') return null;
+      if (raw.endsWith('@s.whatsapp.net')) {
+        const digits = raw.split(':')[0].split('@')[0].replace(/\D/g, '');
+        return digits.length >= 10 ? `${digits}@s.whatsapp.net` : null;
+      }
+      return null;
+    };
+
+    // Se ainda houver poucos contatos em cache, coleta participantes reais dos grupos do WhatsApp
+    if (entry.contactJids.size < 10) {
+      try {
+        const groupsObj = (await entry.sock.groupFetchAllParticipating()) as Record<
+          string,
+          { participants?: Array<{ id?: string; phoneNumber?: string }> }
+        >;
+        for (const g of Object.values(groupsObj || {})) {
+          for (const p of g.participants || []) {
+            const candidate =
+              normalizeUserJid(p.phoneNumber) || normalizeUserJid(p.id);
+            if (candidate && candidate !== myJid) {
+              entry.contactJids.add(candidate);
+            }
+            if (entry.contactJids.size >= 200) break;
+          }
+          if (entry.contactJids.size >= 200) break;
+        }
+      } catch (err) {
+        console.warn('[Baileys] Aviso ao coletar contatos dos grupos para Status:', err);
+      }
+    }
+
+    // Monta statusJidList APENAS com JIDs limpos (sem ":device") + contatos reais
     const statusJidSet = new Set<string>([myJid]);
-    if (myRawId) statusJidSet.add(myRawId);
-    if (myLid) statusJidSet.add(myLid);
     for (const cJid of entry.contactJids) {
-      statusJidSet.add(cJid);
-      if (statusJidSet.size >= 80) break;
+      const clean = normalizeUserJid(cJid);
+      if (clean) statusJidSet.add(clean);
+      if (statusJidSet.size >= 150) break;
     }
 
     const statusJidList = Array.from(statusJidSet);
     const shortCaption = caption.slice(0, 650);
 
     console.log(
-      `[Baileys] Postando Status: ${statusJidList.length} contatos (myJid=${myJid}, hasLid=${Boolean(myLid)})`
+      `[Baileys] Postando Status com Arte 9:16: ${statusJidList.length} contatos reais (myJid=${myJid})`
     );
 
     await entry.sock.sendMessage(
@@ -317,14 +348,12 @@ export async function sendBaileysImage(
       {
         broadcast: true,
         statusJidList,
-        backgroundColor: '#7C3AED',
-        font: 1,
       }
     );
 
     return {
       success: true,
-      message: `Publicado no Status do WhatsApp com foto (${statusJidList.length} contato(s))!`,
+      message: `Publicado no Status do WhatsApp com Arte (${statusJidList.length} contato(s))!`,
     };
   }
 
