@@ -18,6 +18,8 @@ interface OfferCardProps {
   secondaryLabel?: string;
   onSecondaryPress?: (offer: Offer) => void;
   showCommission?: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: (offer: Offer) => void;
 }
 
 export function OfferCard({
@@ -27,6 +29,8 @@ export function OfferCard({
   secondaryLabel,
   onSecondaryPress,
   showCommission = false,
+  isFavorite = false,
+  onToggleFavorite,
 }: OfferCardProps) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -71,26 +75,41 @@ export function OfferCard({
         </View>
 
         <View style={styles.info}>
-          <View style={styles.badges}>
-            <View style={[styles.badge, { backgroundColor: storeInfo.bg }]}>
-              <Text style={[styles.badgeText, { color: storeInfo.color }]}>
-                {storeInfo.label}
-              </Text>
+          <View style={styles.badgesRowTop}>
+            <View style={styles.badges}>
+              <View style={[styles.badge, { backgroundColor: storeInfo.bg }]}>
+                <Text style={[styles.badgeText, { color: storeInfo.color }]}>
+                  {storeInfo.label}
+                </Text>
+              </View>
+              {showCommission && offer.commissionRate ? (
+                <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
+                  <Text style={[styles.badgeText, { color: colors.primaryDark }]}>
+                    {offer.commissionRate}% com.
+                  </Text>
+                </View>
+              ) : null}
+              {offer.rating ? (
+                <View style={styles.metaPill}>
+                  <Ionicons name="star" size={11} color="#F59E0B" />
+                  <Text style={[styles.metaText, { color: colors.textMuted }]}>
+                    {offer.rating.toFixed(1)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {showCommission && offer.commissionRate ? (
-              <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-                <Text style={[styles.badgeText, { color: colors.primaryDark }]}>
-                  {offer.commissionRate}% com.
-                </Text>
-              </View>
-            ) : null}
-            {offer.rating ? (
-              <View style={styles.metaPill}>
-                <Ionicons name="star" size={11} color="#F59E0B" />
-                <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                  {offer.rating.toFixed(1)}
-                </Text>
-              </View>
+            {onToggleFavorite ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => onToggleFavorite(offer)}
+              >
+                <Ionicons
+                  name={isFavorite ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={isFavorite ? '#E11D48' : colors.textMuted}
+                />
+              </TouchableOpacity>
             ) : null}
           </View>
 
@@ -208,12 +227,19 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  badgesRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginBottom: 5,
+  },
   badges: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
-    marginBottom: 5,
   },
   badge: {
     paddingHorizontal: 7,

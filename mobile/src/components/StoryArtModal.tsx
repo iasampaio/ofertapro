@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -16,6 +17,7 @@ import { captureRef } from 'react-native-view-shot';
 import { Ionicons } from '@expo/vector-icons';
 import { Offer, StoreCoupon } from '../services/api';
 import { STORE_META, useTheme } from '../theme';
+import { useToast } from './Toast';
 import {
   STORY_TEMPLATES,
   StoryArtCard,
@@ -28,6 +30,9 @@ interface StoryArtModalProps {
   offer?: Offer | null;
   coupon?: StoreCoupon | null;
   initialTemplate?: StoryTemplateId;
+  isPro?: boolean;
+  brandName?: string;
+  onChangeBrandName?: (next: string) => void;
   onClose: () => void;
 }
 
@@ -36,9 +41,13 @@ export function StoryArtModal({
   offer,
   coupon,
   initialTemplate = 'roxo',
+  isPro = false,
+  brandName = '',
+  onChangeBrandName,
   onClose,
 }: StoryArtModalProps) {
   const { colors } = useTheme();
+  const { showToast } = useToast();
   const { width: screenWidth } = useWindowDimensions();
   const artRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -163,7 +172,7 @@ export function StoryArtModal({
     const link = buildLink();
     if (!link) return;
     await Clipboard.setStringAsync(link);
-    Alert.alert('Link copiado! 🔗', 'Agora é só colar na figurinha de Link do Story ou no WhatsApp.');
+    showToast('Link copiado! Cole na figurinha do Story ou WhatsApp.');
   }
 
   if (!offer && !coupon) return null;
@@ -178,13 +187,18 @@ export function StoryArtModal({
           ]}
         >
           <View style={styles.header}>
-            <View>
-              <Text style={[styles.title, { color: colors.text }]}>
-                🎨 Arte Pronta para Stories
-              </Text>
-              <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                Formato 9:16 para Status WhatsApp e Instagram
-              </Text>
+            <View style={styles.headerTitleRow}>
+              <View style={[styles.headerIcon, { backgroundColor: colors.primarySoft }]}>
+                <Ionicons name="color-palette" size={18} color={colors.primary} />
+              </View>
+              <View>
+                <Text style={[styles.title, { color: colors.text }]}>
+                  Arte para Stories
+                </Text>
+                <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+                  Formato 9:16 • Status WhatsApp e Instagram
+                </Text>
+              </View>
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -234,6 +248,38 @@ export function StoryArtModal({
               })}
             </View>
 
+            {/* Personalização do @ no rodapé (PRO) */}
+            {isPro && onChangeBrandName ? (
+              <View
+                style={[
+                  styles.brandRow,
+                  { backgroundColor: colors.inputBg, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons name="at" size={16} color={colors.primary} />
+                <TextInput
+                  style={[styles.brandInput, { color: colors.text }]}
+                  value={brandName}
+                  onChangeText={onChangeBrandName}
+                  placeholder="Seu @ do Instagram ou nome do grupo (PRO)"
+                  placeholderTextColor={colors.textMuted}
+                  maxLength={32}
+                />
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.brandHint,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons name="sparkles" size={13} color={colors.primaryDark} />
+                <Text style={[styles.brandHintText, { color: colors.primaryDark }]}>
+                  Assinantes PRO podem colocar o próprio @ no rodapé da arte
+                </Text>
+              </View>
+            )}
+
             {/* Preview da Arte 9:16 (capturado como PNG) */}
             <View style={styles.previewWrap}>
               <View ref={artRef} collapsable={false}>
@@ -243,6 +289,7 @@ export function StoryArtModal({
                   template={template}
                   ctaMode={ctaMode}
                   width={artWidth}
+                  brandName={isPro ? brandName : ''}
                 />
               </View>
             </View>
@@ -322,6 +369,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    marginBottom: 12,
+  },
+  brandInput: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    paddingVertical: 3,
+  },
+  brandHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+  },
+  brandHintText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   title: {
     fontSize: 17,

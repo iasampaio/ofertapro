@@ -133,6 +133,7 @@ interface StoryArtCardProps {
   template: StoryTemplateId;
   ctaMode: StoryCtaMode;
   width?: number;
+  brandName?: string;
 }
 
 /**
@@ -145,10 +146,15 @@ export function StoryArtCard({
   template,
   ctaMode,
   width = 290,
+  brandName,
 }: StoryArtCardProps) {
   const palette = PALETTES[template];
   const height = Math.round((width * 16) / 9);
   const scale = width / 290;
+  const cleanBrand = brandName?.trim();
+  const footerLabel = cleanBrand
+    ? `${cleanBrand} • Preço sujeito a alteração`
+    : 'OfertaPro • Achadinhos & Cupons';
 
   if (coupon) {
     const storeInfo = STORE_META[coupon.store];
@@ -245,7 +251,7 @@ export function StoryArtCard({
             <Text style={[styles.ctaText, { color: palette.ctaText }]}>{ctaText}</Text>
           </View>
           <Text style={[styles.footerBrand, { color: palette.footerColor }]}>
-            OfertaPro • Achadinhos & Cupons
+            {footerLabel}
           </Text>
         </View>
       </View>
@@ -435,7 +441,7 @@ export function StoryArtCard({
             { color: palette.footerColor, fontSize: Math.round(10 * scale) },
           ]}
         >
-          OfertaPro • Preço sujeito a alteração
+          {footerLabel}
         </Text>
       </View>
     </View>

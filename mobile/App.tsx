@@ -20,6 +20,7 @@ import { ChannelsScreen } from './src/screens/ChannelsScreen';
 import { ProPlanScreen } from './src/screens/ProPlanScreen';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { ThemeProvider, useTheme } from './src/theme';
+import { ToastProvider } from './src/components/Toast';
 
 type ScreenKey = 'showcase' | 'automation' | 'scheduler' | 'channels' | 'pro';
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -430,7 +431,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <MainApp />
+        <ToastProvider>
+          <MainApp />
+        </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

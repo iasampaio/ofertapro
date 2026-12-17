@@ -15,9 +15,11 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { OfferCard } from '../components/OfferCard';
 import { ProBanner } from '../components/ProBadge';
 import { SelectDropdown } from '../components/SelectModal';
+import { SkeletonLoader } from '../components/SkeletonLoader';
 import {
   api,
   AutomationSettings,
@@ -55,6 +57,7 @@ export function SearchGeneratorScreen({
   const isCompact = width < 360;
 
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [selectedNiches, setSelectedNiches] = useState<NicheId[]>(['todos']);
   const [selectedStores, setSelectedStores] = useState<StoreId[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -449,17 +452,92 @@ export function SearchGeneratorScreen({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text
-        style={[
-          styles.headerTitle,
-          { color: colors.text, fontSize: isCompact ? 19 : 22 },
-        ]}
+      {/* Cabeçalho limpo com ações rápidas */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 8,
+        }}
       >
-        🤖 Automação por Nicho
-      </Text>
-      <Text style={[styles.headerSub, { color: colors.textMuted }]}>
-        Escolha o nicho, gere sua copy e escolha onde postar: Grupos ou Status.
-      </Text>
+        <View style={{ flex: 1 }}>
+          <Text
+            style={[
+              styles.headerTitle,
+              { color: colors.text, fontSize: isCompact ? 18 : 20 },
+            ]}
+          >
+            Automação
+          </Text>
+          <Text style={[styles.headerSub, { color: colors.textMuted, marginBottom: 0 }]}>
+            Piloto automático e disparos por nicho
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 11,
+              backgroundColor: colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => setLinkModalOpen(true)}
+          >
+            <Ionicons name="link" size={18} color={colors.primaryDark} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 11,
+              backgroundColor: searchOpen ? colors.primary : colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={() => setSearchOpen((prev) => !prev)}
+          >
+            <Ionicons
+              name={searchOpen ? 'close' : 'search'}
+              size={17}
+              color={searchOpen ? '#FFFFFF' : colors.primaryDark}
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {searchOpen ? (
+        <View style={styles.searchRow}>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholderTextColor={colors.textMuted}
+            placeholder="Buscar produto neste nicho..."
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => searchProducts()}
+            returnKeyType="search"
+            autoFocus
+          />
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[styles.searchBtn, { backgroundColor: colors.primary }]}
+            onPress={() => searchProducts()}
+          >
+            <Ionicons name="search" size={17} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {settings ? (
         <ProBanner
@@ -470,147 +548,142 @@ export function SearchGeneratorScreen({
         />
       ) : null}
 
-      <SelectDropdown
-        title="🎯 Selecionar Nichos (pode marcar vários)"
-        placeholder="Todos os Nichos"
-        multiSelect
-        options={NICHES.map((n) => ({
-          id: n.id,
-          label: `${n.icon} ${n.label}`,
-        }))}
-        selectedIds={selectedNiches}
-        onChange={(ids) => {
-          setSelectedNiches(ids.length > 0 ? (ids as NicheId[]) : ['todos']);
-        }}
-      />
+      {/* Filtros lado a lado (2 colunas compactas) */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <SelectDropdown
+            title="Nichos"
+            placeholder="Todos"
+            multiSelect
+            options={NICHES.map((n) => ({
+              id: n.id,
+              label: `${n.icon} ${n.label}`,
+            }))}
+            selectedIds={selectedNiches}
+            onChange={(ids) => {
+              setSelectedNiches(ids.length > 0 ? (ids as NicheId[]) : ['todos']);
+            }}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <SelectDropdown
+            title="Plataformas"
+            placeholder="Todas"
+            multiSelect
+            options={PLATFORM_OPTIONS}
+            selectedIds={selectedStores}
+            onChange={(ids) => setSelectedStores(ids as StoreId[])}
+          />
+        </View>
+      </View>
 
-      <SelectDropdown
-        title="🏪 Filtrar por Plataforma (Shopee, Lomadee...)"
-        placeholder="Todas as Plataformas"
-        multiSelect
-        options={PLATFORM_OPTIONS}
-        selectedIds={selectedStores}
-        onChange={(ids) => setSelectedStores(ids as StoreId[])}
-      />
-
-      {/* CARD PILOTO AUTOMÁTICO ON/OFF (08h às 22h) */}
+      {/* PAINEL ÚNICO COMPACTO DO PILOTO AUTOMÁTICO */}
       <View
         style={[
           styles.autopilotBar,
           {
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: 10,
             backgroundColor: colors.card,
             borderColor: settings?.autopilotEnabled ? colors.save : colors.border,
           },
         ]}
       >
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.autopilotBarTitle, { color: colors.text }]}>
-            {settings?.autopilotEnabled
-              ? '🟢 Piloto Automático ATIVADO'
-              : '⚪ Piloto Automático DESATIVADO'}
-          </Text>
-          <Text style={[styles.autopilotBarSub, { color: colors.textMuted }]}>
-            {settings?.autopilotConfig
-              ? `♾️ A cada ${settings.autopilotConfig.intervalMinutes} min • ${settings.autopilotConfig.minDiscount}%+ OFF • 08h–22h`
-              : 'Disparos contínuos todos os dias de 08h às 22h (Brasília)'}
-          </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              backgroundColor: settings?.autopilotEnabled
+                ? colors.successSoft
+                : colors.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons
+              name="flash"
+              size={18}
+              color={settings?.autopilotEnabled ? colors.save : colors.primary}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.autopilotBarTitle, { color: colors.text }]}>
+              {settings?.autopilotEnabled
+                ? 'Piloto Automático Ativo'
+                : 'Piloto Automático Pausado'}
+            </Text>
+            <Text style={[styles.autopilotBarSub, { color: colors.textMuted }]}>
+              {settings?.autopilotConfig
+                ? `A cada ${settings.autopilotConfig.intervalMinutes} min • ${settings.autopilotConfig.minDiscount}%+ OFF • 08h–22h`
+                : 'Disparos automáticos de 08h às 22h (Brasília)'}
+            </Text>
+          </View>
+          <Switch
+            value={Boolean(settings?.autopilotEnabled)}
+            onValueChange={handleToggleAutopilot}
+            trackColor={{ false: colors.border, true: colors.save }}
+            thumbColor="#FFFFFF"
+          />
         </View>
-        <Switch
-          value={Boolean(settings?.autopilotEnabled)}
-          onValueChange={handleToggleAutopilot}
-          trackColor={{ false: colors.border, true: colors.save }}
-          thumbColor="#FFFFFF"
-        />
-      </View>
 
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={[
-            styles.batchBtn,
-            {
-              flex: 1,
-              marginBottom: 0,
-              backgroundColor:
-                settings?.plan === 'pro' ? colors.secondary : colors.proBg,
-            },
-          ]}
-          onPress={handleOpenAutopilot}
-        >
-          <Text style={styles.batchBtnText}>
-            {settings?.plan === 'pro'
-              ? '⚡ Configurar Piloto'
-              : '👑 Piloto Automático (PRO)'}
-          </Text>
-        </TouchableOpacity>
-
-        {settings?.plan === 'pro' ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity
             activeOpacity={0.8}
             style={[
               styles.batchBtn,
               {
+                flex: 1,
                 marginBottom: 0,
-                paddingHorizontal: 14,
-                backgroundColor: colors.save,
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor:
+                  settings?.plan === 'pro' ? colors.primary : colors.proBg,
               },
             ]}
-            onPress={handleTestAutopilotNow}
-            disabled={testingAutopilot}
+            onPress={handleOpenAutopilot}
           >
-            {testingAutopilot ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text style={styles.batchBtnText}>🧪 Postar Agora</Text>
-            )}
+            <Ionicons name="options-outline" size={15} color="#FFFFFF" />
+            <Text style={styles.batchBtnText}>
+              {settings?.plan === 'pro' ? 'Configurar' : 'Ativar PRO'}
+            </Text>
           </TouchableOpacity>
-        ) : null}
-      </View>
 
-      <TouchableOpacity
-        activeOpacity={0.8}
-        style={[
-          styles.batchBtn,
-          {
-            backgroundColor: colors.primarySoft,
-            borderWidth: 1,
-            borderColor: colors.primary,
-          },
-        ]}
-        onPress={() => setLinkModalOpen(true)}
-      >
-        <Text style={[styles.batchBtnText, { color: colors.primaryDark }]}>
-          🔗 Colar Link Real (Mercado Livre / Amazon / AliExpress / Shopee)
-        </Text>
-      </TouchableOpacity>
-
-      <View style={styles.searchRow}>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              color: colors.text,
-            },
-          ]}
-          placeholderTextColor={colors.textMuted}
-          placeholder="Filtrar produto dentro deste nicho..."
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={() => searchProducts()}
-        />
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={[styles.searchBtn, { backgroundColor: colors.primary }]}
-          onPress={() => searchProducts()}
-        >
-          <Text style={styles.searchBtnText}>Buscar</Text>
-        </TouchableOpacity>
+          {settings?.plan === 'pro' ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.batchBtn,
+                {
+                  flex: 1,
+                  marginBottom: 0,
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  gap: 6,
+                  backgroundColor: colors.save,
+                },
+              ]}
+              onPress={handleTestAutopilotNow}
+              disabled={testingAutopilot}
+            >
+              {testingAutopilot ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="paper-plane-outline" size={15} color="#FFFFFF" />
+                  <Text style={styles.batchBtnText}>Postar Agora</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 32 }} />
+        <SkeletonLoader variant="card" count={3} />
       ) : (
         <FlatList
           data={offers}
