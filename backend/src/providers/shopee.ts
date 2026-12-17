@@ -233,27 +233,15 @@ export async function searchShopeeOffers(
   const effectiveKeyword =
     keyword.trim() || (niche !== 'todos' ? nicheInfo?.searchKeyword || '' : '');
 
-  const getDemoFallback = (errorMsg?: string) => {
-    let list = DEMO_SHOPEE_OFFERS;
-    if (niche !== 'todos') {
-      list = list.filter((o) => o.niche === niche);
-    }
-    const q = keyword.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (o) =>
-          o.title.toLowerCase().includes(q) || o.category.toLowerCase().includes(q)
-      );
-    }
-    return {
-      offers: list.length > 0 ? list : DEMO_SHOPEE_OFFERS.slice(0, 6),
-      mode: 'demo' as const,
-      error: errorMsg,
-    };
-  };
+  // NUNCA retorna produtos fictícios/demo com fotos de banco de imagem ou links falsos!
+  const getEmptyFallback = (errorMsg?: string) => ({
+    offers: [] as Offer[],
+    mode: 'demo' as const,
+    error: errorMsg,
+  });
 
   if (!appId || !appSecret || appId === '-' || appSecret === '-') {
-    return getDemoFallback();
+    return getEmptyFallback('Configure SHOPEE_APP_ID e SHOPEE_APP_SECRET no Render.');
   }
 
   const SHOWCASE_KEYWORDS = [
@@ -267,8 +255,27 @@ export async function searchShopeeOffers(
     'acessorios celular',
   ];
 
+  const topQuery = `{
+    productOfferV2(listType: 2, sortType: 2, page: 1, limit: ${limit}) {
+      nodes {
+        itemId
+        productName
+        priceMin
+        priceMax
+        priceDiscountRate
+        commissionRate
+        imageUrl
+        productLink
+        offerLink
+        ratingStar
+        sales
+        shopName
+      }
+    }
+  }`;
+
   try {
-    const randomPage = Math.floor(Math.random() * 3) + 1;
+    const randomPage = Math.floor(Math.random() * 2) + 1;
     const searchTerm =
       effectiveKeyword ||
       SHOWCASE_KEYWORDS[Math.floor(Math.random() * SHOWCASE_KEYWORDS.length)];
@@ -292,31 +299,18 @@ export async function searchShopeeOffers(
       }
     }`;
 
-    const data = await callShopeeGraphQL<{
-      productOfferV2: { nodes: ShopeeProductNode[] };
-    }>(appId, appSecret, buildQuery(searchTerm, randomPage));
+    let nodes: ShopeeProductNode[] = [];
+    try {
+      const data = await callShopeeGraphQL<{
+        productOfferV2: { nodes: ShopeeProductNode[] };
+      }>(appId, appSecret, buildQuery(searchTerm, randomPage));
+      nodes = data.productOfferV2?.nodes || [];
+    } catch (firstErr) {
+      console.warn('[ShopeeAPI] Primeira tentativa falhou, tentando top ofertas:', firstErr);
+    }
 
-    let nodes = data.productOfferV2?.nodes || [];
-
+    // Se a primeira consulta falhou (ex: System Error momentâneo) ou veio vazia, tenta automaticamente as Top Ofertas reais!
     if (nodes.length === 0) {
-      const topQuery = `{
-        productOfferV2(listType: 2, sortType: 2, page: 1, limit: ${limit}) {
-          nodes {
-            itemId
-            productName
-            priceMin
-            priceMax
-            priceDiscountRate
-            commissionRate
-            imageUrl
-            productLink
-            offerLink
-            ratingStar
-            sales
-            shopName
-          }
-        }
-      }`;
       const retryData = await callShopeeGraphQL<{
         productOfferV2: { nodes: ShopeeProductNode[] };
       }>(appId, appSecret, topQuery);
@@ -324,7 +318,7 @@ export async function searchShopeeOffers(
     }
 
     if (nodes.length === 0) {
-      return getDemoFallback(`Shopee retornou 0 resultados para "${searchTerm}".`);
+      return getEmptyFallback(`Shopee retornou 0 resultados para "${searchTerm}".`);
     }
 
     const offers: Offer[] = nodes.map((n) => {
@@ -358,7 +352,7 @@ export async function searchShopeeOffers(
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Erro desconhecido na Shopee API';
     console.warn('[ShopeeAPI] Fallback para demo:', msg);
-    return getDemoFallback(msg);
+    return getEmptyFallback(msg);
   }
 }
 
