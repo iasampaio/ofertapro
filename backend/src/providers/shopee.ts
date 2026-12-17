@@ -244,19 +244,8 @@ export async function searchShopeeOffers(
     return getEmptyFallback('Configure SHOPEE_APP_ID e SHOPEE_APP_SECRET no Render.');
   }
 
-  const SHOWCASE_KEYWORDS = [
-    'fone bluetooth',
-    'cozinha',
-    'garrafa termica',
-    'smartwatch',
-    'organizador casa',
-    'beleza skincare',
-    'led luminaria',
-    'acessorios celular',
-  ];
-
-  const topQuery = `{
-    productOfferV2(listType: 2, sortType: 2, page: 1, limit: ${limit}) {
+  const buildListQuery = (listType: number, sortType: number, pageNum: number) => `{
+    productOfferV2(listType: ${listType}, sortType: ${sortType}, page: ${pageNum}, limit: ${Math.max(limit, 20)}) {
       nodes {
         itemId
         productName
@@ -275,51 +264,76 @@ export async function searchShopeeOffers(
   }`;
 
   try {
-    const randomPage = Math.floor(Math.random() * 2) + 1;
-    const searchTerm =
-      effectiveKeyword ||
-      SHOWCASE_KEYWORDS[Math.floor(Math.random() * SHOWCASE_KEYWORDS.length)];
-
-    const buildQuery = (term: string, pageNum: number) => `{
-      productOfferV2(keyword: ${JSON.stringify(term)}, sortType: 2, page: ${pageNum}, limit: ${limit}) {
-        nodes {
-          itemId
-          productName
-          priceMin
-          priceMax
-          priceDiscountRate
-          commissionRate
-          imageUrl
-          productLink
-          offerLink
-          ratingStar
-          sales
-          shopName
-        }
-      }
-    }`;
-
     let nodes: ShopeeProductNode[] = [];
-    try {
-      const data = await callShopeeGraphQL<{
-        productOfferV2: { nodes: ShopeeProductNode[] };
-      }>(appId, appSecret, buildQuery(searchTerm, randomPage));
-      nodes = data.productOfferV2?.nodes || [];
-    } catch (firstErr) {
-      console.warn('[ShopeeAPI] Primeira tentativa falhou, tentando top ofertas:', firstErr);
+
+    if (!effectiveKeyword) {
+      // Sem palavra-chave: puxa direto da aba de Recomendações de Afiliados da Shopee
+      // (rotaciona listType 0 = Recomendações, 1 = Maior Comissão, 2 = Top Performance + páginas 1..8)
+      const listTypes = [0, 1, 2];
+      const sortTypes = [1, 2, 5];
+      const chosenListType = listTypes[Math.floor(Math.random() * listTypes.length)];
+      const chosenSortType = sortTypes[Math.floor(Math.random() * sortTypes.length)];
+      const randomPage = Math.floor(Math.random() * 8) + 1;
+
+      try {
+        const data = await callShopeeGraphQL<{
+          productOfferV2: { nodes: ShopeeProductNode[] };
+        }>(appId, appSecret, buildListQuery(chosenListType, chosenSortType, randomPage));
+        nodes = data.productOfferV2?.nodes || [];
+      } catch (firstErr) {
+        console.warn('[ShopeeAPI] Falha na página aleatória de Recomendações, tentando página 1:', firstErr);
+      }
+
+      if (nodes.length === 0) {
+        const retryData = await callShopeeGraphQL<{
+          productOfferV2: { nodes: ShopeeProductNode[] };
+        }>(appId, appSecret, buildListQuery(0, 2, 1));
+        nodes = retryData.productOfferV2?.nodes || [];
+      }
+    } else {
+      const randomPage = Math.floor(Math.random() * 4) + 1;
+      const buildKeywordQuery = (term: string, pageNum: number) => `{
+        productOfferV2(keyword: ${JSON.stringify(term)}, sortType: 2, page: ${pageNum}, limit: ${Math.max(limit, 16)}) {
+          nodes {
+            itemId
+            productName
+            priceMin
+            priceMax
+            priceDiscountRate
+            commissionRate
+            imageUrl
+            productLink
+            offerLink
+            ratingStar
+            sales
+            shopName
+          }
+        }
+      }`;
+
+      try {
+        const data = await callShopeeGraphQL<{
+          productOfferV2: { nodes: ShopeeProductNode[] };
+        }>(appId, appSecret, buildKeywordQuery(effectiveKeyword, randomPage));
+        nodes = data.productOfferV2?.nodes || [];
+      } catch (firstErr) {
+        console.warn('[ShopeeAPI] Primeira tentativa por palavra-chave falhou, tentando Recomendações:', firstErr);
+      }
+
+      if (nodes.length === 0) {
+        const retryData = await callShopeeGraphQL<{
+          productOfferV2: { nodes: ShopeeProductNode[] };
+        }>(appId, appSecret, buildListQuery(0, 2, 1));
+        nodes = retryData.productOfferV2?.nodes || [];
+      }
     }
 
-    // Se a primeira consulta falhou (ex: System Error momentâneo) ou veio vazia, tenta automaticamente as Top Ofertas reais!
     if (nodes.length === 0) {
-      const retryData = await callShopeeGraphQL<{
-        productOfferV2: { nodes: ShopeeProductNode[] };
-      }>(appId, appSecret, topQuery);
-      nodes = retryData.productOfferV2?.nodes || [];
+      return getEmptyFallback('Shopee retornou 0 resultados no momento.');
     }
 
-    if (nodes.length === 0) {
-      return getEmptyFallback(`Shopee retornou 0 resultados para "${searchTerm}".`);
-    }
+    // Embaralha levemente para sempre trazer produtos novos diferentes a cada atualização/disparo
+    nodes = [...nodes].sort(() => Math.random() - 0.5);
 
     const offers: Offer[] = nodes.map((n) => {
       const price = parseFloat(n.priceMin) || 0;
