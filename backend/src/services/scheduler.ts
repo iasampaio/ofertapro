@@ -30,9 +30,20 @@ export function clampToBusinessHours(targetDate: Date): Date {
   return result;
 }
 
+function inferStoreFromOfferId(offerId?: string): StoreId | null {
+  if (!offerId) return null;
+  if (offerId.startsWith('shp-')) return 'shopee';
+  if (offerId.startsWith('lom-')) return 'lomadee';
+  if (offerId.startsWith('ml-')) return 'mercadolivre';
+  if (offerId.startsWith('amz-')) return 'amazon';
+  if (offerId.startsWith('ali-')) return 'aliexpress';
+  return null;
+}
+
 /**
  * Executa 1 rodada do Piloto Automático Contínuo para um usuário PRO.
- * Busca ofertas novas (sem repetir as últimas 60 postadas) e dispara nos Grupos / Status / Ambos.
+ * Busca ofertas novas (sem repetir as últimas 60 postadas) e alterna 1 de cada plataforma
+ * (ex: Shopee -> Lomadee -> Shopee -> Lomadee) nos Grupos / Status / Ambos.
  */
 export async function runContinuousAutopilotForUser(user: UserRecord): Promise<boolean> {
   const cfg = user.autopilotConfig;
@@ -97,21 +108,56 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
     chosenNiche
   );
 
-  // Filtra pelo desconto mínimo e evita repetir ofertas recentes
-  // (na Lomadee muitos produtos reais vêm sem preço "de", então permitimos como fallback)
-  const candidates = searchRes.offers.filter(
-    (o) =>
-      (o.discountPercent >= cfg.minDiscount ||
-        (o.store === 'lomadee' && o.discountPercent === 0)) &&
-      !user.autopilotPostedIds.includes(o.id)
+  // Alterna estritamente 1 oferta de cada plataforma ativa (ex: Shopee -> Lomadee -> Shopee...)
+  const lastPostedId =
+    user.autopilotPostedIds.length > 0
+      ? user.autopilotPostedIds[user.autopilotPostedIds.length - 1]
+      : undefined;
+  const lastStore = inferStoreFromOfferId(lastPostedId);
+
+  const availableStores = chosenStores.filter((st) =>
+    searchRes.offers.some((o) => o.store === st)
   );
 
-  // Se todas do lote já foram postadas recentemente, permite reciclar a melhor
-  const offer =
-    candidates[0] ||
-    searchRes.offers.find((o) => !user.autopilotPostedIds.includes(o.id)) ||
-    searchRes.offers.find((o) => o.discountPercent >= cfg.minDiscount) ||
-    searchRes.offers[0];
+  let orderedStores = availableStores;
+  if (lastStore && availableStores.length > 1) {
+    const lastIdx = availableStores.indexOf(lastStore);
+    if (lastIdx >= 0) {
+      orderedStores = [
+        ...availableStores.slice(lastIdx + 1),
+        ...availableStores.slice(0, lastIdx + 1),
+      ];
+    }
+  }
+
+  // Filtra pelo desconto mínimo e evita repetir ofertas recentes
+  // (na Lomadee muitos produtos reais vêm sem preço "de", então permitimos como fallback)
+  let offer = undefined as (typeof searchRes.offers)[number] | undefined;
+
+  for (const targetStore of orderedStores) {
+    const storeOffers = searchRes.offers.filter((o) => o.store === targetStore);
+    const freshEligible = storeOffers.find(
+      (o) =>
+        (o.discountPercent >= cfg.minDiscount ||
+          (o.store === 'lomadee' && o.discountPercent === 0)) &&
+        !user.autopilotPostedIds.includes(o.id)
+    );
+    if (freshEligible) {
+      offer = freshEligible;
+      break;
+    }
+  }
+
+  // Se todas do lote já foram postadas recentemente, pega a próxima da loja da vez
+  if (!offer && orderedStores.length > 0) {
+    const nextStore = orderedStores[0];
+    offer =
+      searchRes.offers.find(
+        (o) => o.store === nextStore && !user.autopilotPostedIds.includes(o.id)
+      ) ||
+      searchRes.offers.find((o) => o.store === nextStore) ||
+      searchRes.offers[0];
+  }
 
   if (!offer) return false;
 
@@ -143,7 +189,7 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
   );
 
   console.log(
-    `[Autopilot] Usuário ${user.email}: "${offer.title.slice(0, 40)}..." -> ${
+    `[Autopilot] Usuário ${user.email} [${offer.store.toUpperCase()}]: "${offer.title.slice(0, 40)}..." -> ${
       anySuccess ? 'ENVIADO' : 'FALHOU'
     }`
   );
