@@ -1,5 +1,5 @@
 import { File, Paths } from 'expo-file-system';
-import { Offer } from './api';
+import { AuthUser, Offer } from './api';
 
 export interface LocalPrefsData {
   favorites: Offer[];
@@ -7,6 +7,8 @@ export interface LocalPrefsData {
   seenOnboarding: boolean;
   artsGeneratedToday: number;
   artsCountDate: string;
+  authToken: string | null;
+  authUser: AuthUser | null;
 }
 
 function getTodayKey(): string {
@@ -19,6 +21,8 @@ const DEFAULT_PREFS: LocalPrefsData = {
   seenOnboarding: false,
   artsGeneratedToday: 0,
   artsCountDate: getTodayKey(),
+  authToken: null,
+  authUser: null,
 };
 
 function getPrefsFile(): File {
@@ -40,6 +44,8 @@ export async function loadLocalPrefs(): Promise<LocalPrefsData> {
       seenOnboarding: Boolean(parsed.seenOnboarding),
       artsGeneratedToday: sameDay ? Number(parsed.artsGeneratedToday) || 0 : 0,
       artsCountDate: today,
+      authToken: typeof parsed.authToken === 'string' ? parsed.authToken : null,
+      authUser: parsed.authUser && typeof parsed.authUser === 'object' ? parsed.authUser : null,
     };
   } catch {
     return { ...DEFAULT_PREFS, artsCountDate: getTodayKey() };

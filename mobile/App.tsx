@@ -12,7 +12,13 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { api, AuthUser, AutomationSettings, setAuthToken } from './src/services/api';
+import {
+  api,
+  AuthUser,
+  AutomationSettings,
+  getAuthToken,
+  setAuthToken,
+} from './src/services/api';
 import { ShowcaseScreen } from './src/screens/ShowcaseScreen';
 import { SearchGeneratorScreen } from './src/screens/SearchGeneratorScreen';
 import { SchedulerScreen } from './src/screens/SchedulerScreen';
@@ -82,6 +88,10 @@ function MainApp() {
     loadLocalPrefs().then((prefs) => {
       if (!prefs.seenOnboarding) {
         setShowOnboarding(true);
+      }
+      if (prefs.authToken && prefs.authUser) {
+        setAuthToken(prefs.authToken);
+        setUser(prefs.authUser);
       }
     });
   }, []);
@@ -159,6 +169,7 @@ function MainApp() {
     setUser(null);
     setSettings(null);
     setActiveScreen('showcase');
+    saveLocalPrefs({ authToken: null, authUser: null }).catch(() => {});
     closeDrawer();
   }
 
@@ -200,6 +211,10 @@ function MainApp() {
           onAuthenticated={(loggedUser) => {
             setUser(loggedUser);
             setActiveScreen('showcase');
+            saveLocalPrefs({
+              authToken: getAuthToken(),
+              authUser: loggedUser,
+            }).catch(() => {});
           }}
         />
       </SafeAreaView>
