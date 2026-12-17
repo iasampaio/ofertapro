@@ -16,18 +16,23 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { Ionicons } from '@expo/vector-icons';
 import { Offer, StoreCoupon } from '../services/api';
+import { incrementArtsGeneratedToday } from '../services/localPrefs';
 import { STORE_META, useTheme } from '../theme';
 import { useToast } from './Toast';
 import {
+  STORY_HEADLINES,
   STORY_TEMPLATES,
   StoryArtCard,
   StoryCtaMode,
   StoryTemplateId,
 } from './StoryArtCard';
 
+const PACK_LABELS = ['Manhã', 'Tarde', 'Noite'];
+
 interface StoryArtModalProps {
   visible: boolean;
   offer?: Offer | null;
+  packOffers?: Offer[];
   coupon?: StoreCoupon | null;
   initialTemplate?: StoryTemplateId;
   isPro?: boolean;
@@ -39,6 +44,7 @@ interface StoryArtModalProps {
 export function StoryArtModal({
   visible,
   offer,
+  packOffers,
   coupon,
   initialTemplate = 'roxo',
   isPro = false,
@@ -53,31 +59,42 @@ export function StoryArtModal({
 
   const [template, setTemplate] = useState<StoryTemplateId>(initialTemplate);
   const [ctaMode, setCtaMode] = useState<StoryCtaMode>('whatsapp');
+  const [headlineIndex, setHeadlineIndex] = useState<number | null>(null);
+  const [showCoupon, setShowCoupon] = useState(true);
+  const [packIndex, setPackIndex] = useState(0);
   const [exporting, setExporting] = useState<'whatsapp' | 'instagram' | null>(null);
+
+  const isPackMode = Boolean(packOffers && packOffers.length > 0);
+  const activeOffer = isPackMode ? packOffers![packIndex] || packOffers![0] : offer;
 
   useEffect(() => {
     if (visible) {
       setTemplate(initialTemplate);
+      setHeadlineIndex(null);
+      setShowCoupon(true);
+      setPackIndex(0);
     }
   }, [visible, initialTemplate]);
 
-  const artWidth = Math.min(285, Math.max(220, screenWidth - 76));
+  const artWidth = Math.min(280, Math.max(215, screenWidth - 76));
 
   function buildLink(): string {
-    if (offer) return offer.affiliateUrl;
+    if (activeOffer) return activeOffer.affiliateUrl;
     if (coupon) return coupon.affiliateUrl;
     return '';
   }
 
   function buildWhatsAppCaption(): string {
-    if (offer) {
-      const storeLabel = STORE_META[offer.store].label;
+    if (activeOffer) {
+      const storeLabel = STORE_META[activeOffer.store].label;
       return [
         `🔥 *ACHADINHO NA ${storeLabel.toUpperCase()}!*`,
-        offer.title,
-        `💰 Por *R$ ${offer.price.toFixed(2).replace('.', ',')}* (-${offer.discountPercent}% OFF)`,
-        offer.coupon ? `🎟️ Cupom: *${offer.coupon}*` : '',
-        `👉 Garanta aqui: ${offer.affiliateUrl}`,
+        activeOffer.title,
+        `💰 Por *R$ ${activeOffer.price.toFixed(2).replace('.', ',')}*${
+          activeOffer.discountPercent > 0 ? ` (-${activeOffer.discountPercent}% OFF)` : ''
+        }`,
+        showCoupon && activeOffer.coupon ? `🎟️ Cupom: *${activeOffer.coupon}*` : '',
+        `👉 Garanta aqui: ${activeOffer.affiliateUrl}`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -114,6 +131,8 @@ export function StoryArtModal({
         Alert.alert('Indisponível', 'Compartilhamento de imagem não disponível neste dispositivo.');
         return;
       }
+
+      await incrementArtsGeneratedToday();
 
       if (target === 'instagram') {
         const link = buildLink();
@@ -175,7 +194,16 @@ export function StoryArtModal({
     showToast('Link copiado! Cole na figurinha do Story ou WhatsApp.');
   }
 
-  if (!offer && !coupon) return null;
+  if (!activeOffer && !coupon) return null;
+
+  const currentHeadline =
+    headlineIndex !== null
+      ? STORY_HEADLINES[headlineIndex % STORY_HEADLINES.length]
+      : undefined;
+
+  function cycleHeadline() {
+    setHeadlineIndex((prev) => (prev === null ? 0 : (prev + 1) % STORY_HEADLINES.length));
+  }
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -280,16 +308,102 @@ export function StoryArtModal({
               </View>
             )}
 
+            {/* Seletor do Pack do Dia (3 Artes: Manhã / Tarde / Noite) */}
+            {isPackMode && packOffers ? (
+              <View
+                style={[
+                  styles.packTabs,
+                  { backgroundColor: colors.primarySoft },
+                ]}
+              >
+                {packOffers.map((p, idx) => {
+                  const active = idx === packIndex;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        setPackIndex(idx);
+                        setHeadlineIndex(null);
+                      }}
+                      style={[
+                        styles.packTab,
+                        active && { backgroundColor: colors.primary },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.packTabText,
+                          { color: active ? '#FFFFFF' : colors.primaryDark },
+                        ]}
+                      >
+                        {idx + 1}/{packOffers.length} • {PACK_LABELS[idx] || `Arte ${idx + 1}`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {/* Controles rápidos: Trocar Frase + Mostrar/Ocultar Cupom */}
+            {activeOffer ? (
+              <View style={styles.quickEditRow}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={cycleHeadline}
+                  style={[
+                    styles.quickEditBtn,
+                    { backgroundColor: colors.inputBg, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="shuffle" size={14} color={colors.primary} />
+                  <Text style={[styles.quickEditText, { color: colors.text }]}>
+                    Trocar frase da arte
+                  </Text>
+                </TouchableOpacity>
+
+                {activeOffer.coupon ? (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setShowCoupon((prev) => !prev)}
+                    style={[
+                      styles.quickEditBtn,
+                      {
+                        backgroundColor: showCoupon ? colors.primarySoft : colors.inputBg,
+                        borderColor: showCoupon ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={showCoupon ? 'pricetag' : 'pricetag-outline'}
+                      size={14}
+                      color={showCoupon ? colors.primaryDark : colors.textMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.quickEditText,
+                        { color: showCoupon ? colors.primaryDark : colors.textMuted },
+                      ]}
+                    >
+                      Cupom: {showCoupon ? 'Sim' : 'Não'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
+
             {/* Preview da Arte 9:16 (capturado como PNG) */}
             <View style={styles.previewWrap}>
               <View ref={artRef} collapsable={false}>
                 <StoryArtCard
-                  offer={offer}
+                  offer={activeOffer}
                   coupon={coupon}
                   template={template}
                   ctaMode={ctaMode}
                   width={artWidth}
                   brandName={isPro ? brandName : ''}
+                  customHeadline={currentHeadline}
+                  showCoupon={showCoupon}
                 />
               </View>
             </View>
@@ -461,6 +575,43 @@ const styles = StyleSheet.create({
   previewWrap: {
     alignItems: 'center',
     marginBottom: 14,
+  },
+  packTabs: {
+    flexDirection: 'row',
+    borderRadius: 11,
+    padding: 4,
+    gap: 4,
+    marginBottom: 10,
+  },
+  packTab: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  packTabText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  quickEditRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  quickEditBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  quickEditText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
   actionsCol: {
     gap: 8,

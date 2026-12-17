@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   Linking,
   RefreshControl,
   ScrollView,
@@ -38,6 +39,15 @@ const STORES: Array<{ id: StoreId | 'all'; label: string }> = [
   { id: 'aliexpress', label: 'AliExpress' },
 ];
 
+type PriceCap = 0 | 30 | 50 | 100;
+
+const PRICE_FILTERS: Array<{ max: PriceCap; label: string }> = [
+  { max: 0, label: 'Qualquer preço' },
+  { max: 30, label: 'Até R$ 30' },
+  { max: 50, label: 'Até R$ 50' },
+  { max: 100, label: 'Até R$ 100' },
+];
+
 type ShowcaseSection = 'stories' | 'offers' | 'coupons' | 'favorites';
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -59,10 +69,12 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedStore, setSelectedStore] = useState<StoreId | 'all'>('all');
+  const [maxPrice, setMaxPrice] = useState<PriceCap>(0);
   const [loading, setLoading] = useState(true);
 
   const [selectedTemplate, setSelectedTemplate] = useState<StoryTemplateId>('roxo');
   const [storyOffer, setStoryOffer] = useState<Offer | null>(null);
+  const [packOffers, setPackOffers] = useState<Offer[]>([]);
   const [storyCoupon, setStoryCoupon] = useState<StoreCoupon | null>(null);
 
   const feedArtWidth = Math.min(268, Math.max(215, screenWidth - 76));
@@ -140,11 +152,23 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
 
   function handleOpenStoryForOffer(offer: Offer) {
     setStoryCoupon(null);
+    setPackOffers([]);
     setStoryOffer(offer);
+  }
+
+  function handleOpenStoryPack() {
+    if (filteredOffers.length === 0) {
+      showToast('Carregue ofertas primeiro para gerar o Pack do Dia.', 'info');
+      return;
+    }
+    setStoryCoupon(null);
+    setStoryOffer(null);
+    setPackOffers(filteredOffers.slice(0, 3));
   }
 
   function handleOpenStoryForCoupon(coupon: StoreCoupon) {
     setStoryOffer(null);
+    setPackOffers([]);
     setStoryCoupon(coupon);
   }
 
@@ -187,10 +211,81 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
     },
   ];
 
+  const filteredOffers =
+    maxPrice > 0 ? offers.filter((o) => o.price > 0 && o.price <= maxPrice) : offers;
+
+  const flashOffers = [...offers]
+    .filter((o) => o.discountPercent > 0)
+    .sort((a, b) => b.discountPercent - a.discountPercent)
+    .slice(0, 3);
+
   const displayedFavorites =
     selectedStore === 'all'
       ? favorites
       : favorites.filter((f) => f.store === selectedStore);
+
+  function renderFlashCarousel() {
+    if (flashOffers.length === 0) return null;
+    return (
+      <View style={styles.flashSection}>
+        <View style={styles.flashHeaderRow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="flash" size={15} color="#EA580C" />
+            <Text style={[styles.flashTitle, { color: colors.text }]}>
+              Maiores Quedas do Dia
+            </Text>
+          </View>
+          {section === 'stories' ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={[styles.packBtn, { backgroundColor: colors.primary }]}
+              onPress={handleOpenStoryPack}
+            >
+              <Ionicons name="layers-outline" size={13} color="#FFFFFF" />
+              <Text style={styles.packBtnText}>Pack 3 Artes</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 10, paddingRight: 6 }}
+        >
+          {flashOffers.map((item) => (
+            <TouchableOpacity
+              key={`flash-${item.id}`}
+              activeOpacity={0.85}
+              onPress={() => handleOpenStoryForOffer(item)}
+              style={[
+                styles.flashCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.flashImgWrap}>
+                <Image
+                  source={{ uri: item.imageUrl }}
+                  style={styles.flashImg}
+                  resizeMode="contain"
+                />
+                <View style={styles.flashBadge}>
+                  <Text style={styles.flashBadgeText}>-{item.discountPercent}%</Text>
+                </View>
+              </View>
+              <Text
+                style={[styles.flashCardTitle, { color: colors.text }]}
+                numberOfLines={1}
+              >
+                {item.title}
+              </Text>
+              <Text style={[styles.flashCardPrice, { color: colors.primary }]}>
+                R$ {item.price.toFixed(2).replace('.', ',')}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -331,6 +426,44 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         </ScrollView>
       </View>
 
+      {/* Filtro rápido de faixa de preço (Até R$ 30 / 50 / 100) */}
+      {section === 'stories' || section === 'offers' ? (
+        <View style={styles.chipsScrollWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsRow}
+          >
+            {PRICE_FILTERS.map((pf) => {
+              const active = maxPrice === pf.max;
+              return (
+                <TouchableOpacity
+                  key={pf.max}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.priceChip,
+                    {
+                      backgroundColor: active ? colors.save : colors.inputBg,
+                      borderColor: active ? colors.save : colors.border,
+                    },
+                  ]}
+                  onPress={() => setMaxPrice(pf.max)}
+                >
+                  <Text
+                    style={[
+                      styles.priceChipText,
+                      { color: active ? '#FFFFFF' : colors.textMuted },
+                    ]}
+                  >
+                    {pf.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
       {/* Seletor compacto de tema das artes */}
       {section === 'stories' ? (
         <View style={styles.templateBar}>
@@ -375,9 +508,10 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         <SkeletonLoader variant={section === 'stories' ? 'story' : 'card'} />
       ) : section === 'stories' ? (
         <FlatList
-          data={offers}
+          data={filteredOffers}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={renderFlashCarousel}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
           renderItem={({ item }) => (
             <View
@@ -442,9 +576,10 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         />
       ) : section === 'offers' ? (
         <FlatList
-          data={offers}
+          data={filteredOffers}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={renderFlashCarousel}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
           renderItem={({ item }) => (
             <OfferCard
@@ -582,10 +717,11 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         />
       )}
 
-      {/* Modal de exportação da Arte 9:16 para Status WhatsApp e Instagram Stories */}
+      {/* Modal de exportação da Arte 9:16 (individual ou Pack 3 Artes) */}
       <StoryArtModal
-        visible={Boolean(storyOffer || storyCoupon)}
+        visible={Boolean(storyOffer || storyCoupon || packOffers.length > 0)}
         offer={storyOffer}
+        packOffers={packOffers}
         coupon={storyCoupon}
         initialTemplate={selectedTemplate}
         isPro={isPro}
@@ -593,6 +729,7 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         onChangeBrandName={handleChangeBrandName}
         onClose={() => {
           setStoryOffer(null);
+          setPackOffers([]);
           setStoryCoupon(null);
         }}
       />
@@ -688,6 +825,82 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  priceChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  priceChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  flashSection: {
+    marginBottom: 12,
+  },
+  flashHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  flashTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  packBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  packBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  flashCard: {
+    width: 132,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 8,
+    gap: 4,
+  },
+  flashImgWrap: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    height: 78,
+    padding: 4,
+    position: 'relative',
+  },
+  flashImg: {
+    width: '100%',
+    height: '100%',
+  },
+  flashBadge: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    backgroundColor: '#EA580C',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  flashBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  flashCardTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  flashCardPrice: {
+    fontSize: 13,
+    fontWeight: '900',
   },
   templateBar: {
     flexDirection: 'row',

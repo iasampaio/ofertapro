@@ -29,6 +29,7 @@ import {
   StoreId,
 } from '../services/api';
 import { shareOfferWithPhoto } from '../services/shareOffer';
+import { loadLocalPrefs } from '../services/localPrefs';
 import { useTheme } from '../theme';
 
 type PostTargetMode = 'groups' | 'status' | 'both';
@@ -92,6 +93,25 @@ export function SearchGeneratorScreen({
   const [autoCount, setAutoCount] = useState('5');
   const [autoLoading, setAutoLoading] = useState(false);
   const [testingAutopilot, setTestingAutopilot] = useState(false);
+  const [artsToday, setArtsToday] = useState(0);
+  const [nowTick, setNowTick] = useState(Date.now());
+
+  useEffect(() => {
+    loadLocalPrefs().then((p) => setArtsToday(p.artsGeneratedToday));
+    const timer = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  function getNextRunLabel(): string {
+    if (!settings?.autopilotEnabled) return 'Pausado';
+    const intervalMin = settings.autopilotConfig?.intervalMinutes || 30;
+    if (!settings.autopilotLastRun) return 'Em breve';
+    const lastMs = new Date(settings.autopilotLastRun).getTime();
+    if (Number.isNaN(lastMs)) return 'Em breve';
+    const remainingMin = Math.ceil((lastMs + intervalMin * 60000 - nowTick) / 60000);
+    if (remainingMin <= 0) return 'Agora';
+    return `Em ${remainingMin} min`;
+  }
 
   async function searchProducts(
     nichesOverride?: NicheId[],
@@ -627,6 +647,68 @@ export function SearchGeneratorScreen({
             trackColor={{ false: colors.border, true: colors.save }}
             thumbColor="#FFFFFF"
           />
+        </View>
+
+        {/* Mini-Painel de Desempenho do Dia */}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: colors.inputBg,
+              borderRadius: 10,
+              paddingVertical: 7,
+              paddingHorizontal: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '900', color: colors.primary }}>
+              {settings?.postsUsedToday ?? 0}
+            </Text>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+              Postados hoje
+            </Text>
+          </View>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: colors.inputBg,
+              borderRadius: 10,
+              paddingVertical: 7,
+              paddingHorizontal: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '900', color: '#C026D3' }}>
+              {artsToday}
+            </Text>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+              Artes hoje
+            </Text>
+          </View>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: colors.inputBg,
+              borderRadius: 10,
+              paddingVertical: 7,
+              paddingHorizontal: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '900',
+                color: settings?.autopilotEnabled ? colors.save : colors.textMuted,
+              }}
+              numberOfLines={1}
+            >
+              {getNextRunLabel()}
+            </Text>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+              Próximo envio
+            </Text>
+          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>

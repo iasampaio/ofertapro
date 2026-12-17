@@ -21,6 +21,8 @@ import { ProPlanScreen } from './src/screens/ProPlanScreen';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { ThemeProvider, useTheme } from './src/theme';
 import { ToastProvider } from './src/components/Toast';
+import { OnboardingModal } from './src/components/OnboardingModal';
+import { loadLocalPrefs, saveLocalPrefs } from './src/services/localPrefs';
 
 type ScreenKey = 'showcase' | 'automation' | 'scheduler' | 'channels' | 'pro';
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -69,11 +71,25 @@ function MainApp() {
   const { colors, isDark, toggleTheme } = useTheme();
   const [activeScreen, setActiveScreen] = useState<ScreenKey>('showcase');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [settings, setSettings] = useState<AutomationSettings | null>(null);
 
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    loadLocalPrefs().then((prefs) => {
+      if (!prefs.seenOnboarding) {
+        setShowOnboarding(true);
+      }
+    });
+  }, []);
+
+  async function handleFinishOnboarding() {
+    setShowOnboarding(false);
+    await saveLocalPrefs({ seenOnboarding: true });
+  }
 
   async function refreshSettings() {
     try {
@@ -423,6 +439,10 @@ function MainApp() {
           </Animated.View>
         </View>
       ) : null}
+      <OnboardingModal
+        visible={showOnboarding}
+        onFinish={handleFinishOnboarding}
+      />
     </SafeAreaView>
   );
 }

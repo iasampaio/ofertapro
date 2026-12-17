@@ -18,11 +18,15 @@ export const STORY_TEMPLATES: Array<{
   { id: 'black', label: 'Black', swatch: '#18181B' },
 ];
 
-const HEADLINE_VARIANTS = [
+export const STORY_HEADLINES = [
   '🔥 ACHADINHO DO DIA',
   '⚡ PREÇO DESPENCOU',
+  '🏆 MENOR PREÇO DO MÊS',
   '🚨 CORRE QUE ACABA',
+  '💸 SUPER DESCONTO',
   '💜 IMPERDÍVEL HOJE',
+  '🎁 IDEAL P/ PRESENTE',
+  '⭐ MAIS VENDIDO',
 ];
 
 interface TemplatePalette {
@@ -124,7 +128,7 @@ function pickHeadline(seed: string): string {
   for (let i = 0; i < seed.length; i += 1) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 997;
   }
-  return HEADLINE_VARIANTS[hash % HEADLINE_VARIANTS.length];
+  return STORY_HEADLINES[hash % STORY_HEADLINES.length];
 }
 
 interface StoryArtCardProps {
@@ -134,6 +138,8 @@ interface StoryArtCardProps {
   ctaMode: StoryCtaMode;
   width?: number;
   brandName?: string;
+  customHeadline?: string;
+  showCoupon?: boolean;
 }
 
 /**
@@ -147,6 +153,8 @@ export function StoryArtCard({
   ctaMode,
   width = 290,
   brandName,
+  customHeadline,
+  showCoupon = true,
 }: StoryArtCardProps) {
   const palette = PALETTES[template];
   const height = Math.round((width * 16) / 9);
@@ -261,7 +269,7 @@ export function StoryArtCard({
   if (!offer) return null;
 
   const storeInfo = STORE_META[offer.store];
-  const headline = pickHeadline(offer.id || offer.title);
+  const headline = customHeadline || pickHeadline(offer.id || offer.title);
   const savings =
     offer.originalPrice && offer.originalPrice > offer.price
       ? offer.originalPrice - offer.price
@@ -410,7 +418,7 @@ export function StoryArtCard({
             </View>
           ) : null}
 
-          {offer.coupon ? (
+          {showCoupon && offer.coupon ? (
             <Text
               style={[
                 styles.inlineCoupon,
