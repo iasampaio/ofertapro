@@ -117,11 +117,11 @@ export async function generateOfferStoryArtBuffer(
 
   const overlays: OverlayOptions[] = [];
 
-  // 1. Foto do produto na coluna esquerda (546x590 com fit: 'cover' e cantos arredondados — ZERO espaço branco!)
+  // 1. Foto do produto GRANDE na coluna esquerda (584x690 com fit: 'cover' e cantos arredondados — ZERO espaço branco!)
   if (productBuffer) {
     try {
-      const photoW = 546;
-      const photoH = 590;
+      const photoW = 584;
+      const photoH = 690;
       const roundedMask = Buffer.from(
         `<svg width="${photoW}" height="${photoH}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${photoW}" height="${photoH}" rx="34" fill="#FFFFFF"/></svg>`
       );
@@ -137,8 +137,8 @@ export async function generateOfferStoryArtBuffer(
 
       overlays.push({
         input: fullBleedPhoto,
-        top: 230,
-        left: 36,
+        top: 214,
+        left: 18,
       });
     } catch (err) {
       console.warn('[StoryArtGenerator] Falha ao processar foto do produto:', err);
@@ -160,21 +160,21 @@ export async function generateOfferStoryArtBuffer(
     </g>
     <text x="495" y="206" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="28" font-weight="800" font-style="italic" fill="#2E1065">Tudo o que você precisa com o menor preço!</text>
 
-    <!-- Moldura elegante ao redor da foto (sem fundo branco) -->
-    <rect x="36" y="230" width="546" height="590" rx="34" fill="none" stroke="#FFFFFF" stroke-width="8" />
-    <rect x="36" y="230" width="546" height="590" rx="34" fill="none" stroke="#A855F7" stroke-width="3" />
+    <!-- Moldura elegante ao redor da foto GRANDE (sem fundo branco) -->
+    <rect x="18" y="214" width="584" height="690" rx="34" fill="none" stroke="#FFFFFF" stroke-width="8" />
+    <rect x="18" y="214" width="584" height="690" rx="34" fill="none" stroke="#A855F7" stroke-width="3" />
 
     <!-- Selo da loja no canto superior direito da foto -->
-    <rect x="388" y="246" width="178" height="44" rx="22" fill="${storeMeta.bg}" stroke="#FFFFFF" stroke-width="3.5" />
-    <text x="477" y="276" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="${storeMeta.fg}">${escapeXml(storeMeta.label)}</text>
+    <rect x="410" y="230" width="178" height="44" rx="22" fill="${storeMeta.bg}" stroke="#FFFFFF" stroke-width="3.5" />
+    <text x="499" y="260" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="${storeMeta.fg}">${escapeXml(storeMeta.label)}</text>
 
     <!-- Selo % OFF inclinado no canto superior esquerdo da foto -->
     ${
       offer.discountPercent > 0
         ? `
-      <g transform="rotate(-6 135 270)" filter="url(#txtShadow)">
-        <rect x="46" y="240" width="184" height="58" rx="18" fill="#16A34A" stroke="#FDE047" stroke-width="4" />
-        <text x="138" y="280" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="31" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}% OFF</text>
+      <g transform="rotate(-6 120 256)" filter="url(#txtShadow)">
+        <rect x="30" y="226" width="184" height="58" rx="18" fill="#16A34A" stroke="#FDE047" stroke-width="4" />
+        <text x="122" y="266" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="31" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}% OFF</text>
       </g>
     `
         : ''
