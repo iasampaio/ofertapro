@@ -318,12 +318,16 @@ export async function sendBaileysImage(
 
   if (jid === 'status@broadcast') {
     const myRawId = entry.sock.user?.id || '';
+    const myRawLid = entry.sock.user?.lid || '';
     const myDigits = myRawId
       ? myRawId.split(':')[0].split('@')[0].replace(/\D/g, '')
       : phoneNumber.replace(/\D/g, '');
     const myJid = `${myDigits}@s.whatsapp.net`;
+    const myLid = myRawLid
+      ? `${myRawLid.split(':')[0].split('@')[0]}@lid`
+      : null;
 
-    // Normaliza qualquer JID removendo o sufixo ":device" (ex: 5571...:14@s.whatsapp.net -> 5571...@s.whatsapp.net)
+    // Normaliza qualquer JID removendo o sufixo ":device"
     const normalizeUserJid = (raw?: string): string | null => {
       if (!raw || typeof raw !== 'string') return null;
       if (raw.endsWith('@s.whatsapp.net')) {
@@ -333,7 +337,7 @@ export async function sendBaileysImage(
       return null;
     };
 
-    // Se ainda houver poucos contatos em cache, coleta participantes reais dos grupos do WhatsApp
+    // Coleta contatos reais dos grupos caso o cache esteja pequeno
     if (entry.contactJids.size < 10) {
       try {
         const groupsObj = (await entry.sock.groupFetchAllParticipating()) as Record<
@@ -347,31 +351,32 @@ export async function sendBaileysImage(
             if (candidate && candidate !== myJid) {
               entry.contactJids.add(candidate);
             }
-            if (entry.contactJids.size >= 200) break;
+            if (entry.contactJids.size >= 40) break;
           }
-          if (entry.contactJids.size >= 200) break;
+          if (entry.contactJids.size >= 40) break;
         }
       } catch (err) {
-        console.warn('[Baileys] Aviso ao coletar contatos dos grupos para Status:', err);
+        console.warn('[Baileys] Aviso ao coletar contatos para Status:', err);
       }
     }
 
-    // Monta statusJidList APENAS com JIDs limpos (sem ":device") + contatos reais
+    // Mantém statusJidList enxuta (seu JID + seu LID limpo + até 25 contatos) para não dar timeout na criptografia
     const statusJidSet = new Set<string>([myJid]);
+    if (myLid) statusJidSet.add(myLid);
     for (const cJid of entry.contactJids) {
       const clean = normalizeUserJid(cJid);
       if (clean) statusJidSet.add(clean);
-      if (statusJidSet.size >= 150) break;
+      if (statusJidSet.size >= 27) break;
     }
 
     const statusJidList = Array.from(statusJidSet);
     const shortCaption = caption.slice(0, 650);
 
     console.log(
-      `[Baileys] Postando Status com Arte 9:16: ${statusJidList.length} contatos reais (myJid=${myJid})`
+      `[Baileys] Postando Status com Arte 9:16: ${statusJidList.length} destinos (myJid=${myJid}, myLid=${myLid || 'none'})`
     );
 
-    await entry.sock.sendMessage(
+    const sent = await entry.sock.sendMessage(
       'status@broadcast',
       {
         image: imagePayload,
@@ -382,6 +387,10 @@ export async function sendBaileysImage(
         broadcast: true,
         statusJidList,
       }
+    );
+
+    console.log(
+      `[Baileys] Status enviado! msgId=${sent?.key?.id || 'ok'} (${statusJidList.length} destinos)`
     );
 
     return {

@@ -374,14 +374,47 @@ export async function dispatchToChannels(
   // 1. Primeiro posta nos Grupos (e Telegram)
   const groupResults = await Promise.all(groupAndOtherChannels.map(dispatchSingle));
 
-  // 2. Assim que postar no grupo, aguarda 2s (evita conflito no socket) e posta imediatamente no Status!
+  // 2. Assim que postar no grupo, aguarda 2s e posta AUTOMATICAMENTE no Status do mesmo WhatsApp!
   const statusResults: DispatchResult[] = [];
+  const postedStatusAccountIds = new Set<string>();
+
   if (statusChannels.length > 0) {
     if (groupAndOtherChannels.length > 0) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
     for (const stChannel of statusChannels) {
+      if (stChannel.whatsappAccountId) {
+        postedStatusAccountIds.add(stChannel.whatsappAccountId);
+      }
       statusResults.push(await dispatchSingle(stChannel));
+    }
+  }
+
+  // Se postou em algum Grupo de WhatsApp e ainda não disparou Status para essa conta, dispara agora!
+  const anyGroupPosted = groupResults.some((r) => r.success);
+  if (anyGroupPosted && statusChannels.length === 0) {
+    const usedAccounts = new Map<string, WhatsAppAccount>();
+    for (const ch of groupAndOtherChannels) {
+      if (ch.type === 'telegram') continue;
+      const acc =
+        whatsappAccounts.find((a) => a.id === ch.whatsappAccountId) ||
+        whatsappAccounts[0];
+      if (acc && !postedStatusAccountIds.has(acc.id)) {
+        usedAccounts.set(acc.id, acc);
+      }
+    }
+
+    if (usedAccounts.size > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const statusCaption = renderStatusCaption(offer);
+      for (const acc of usedAccounts.values()) {
+        try {
+          const stRes = await sendWhatsAppStatus(acc, offer, statusCaption, storyArtBuffer);
+          statusResults.push(stRes);
+        } catch (err) {
+          console.warn('[Dispatcher] Erro ao espelhar grupo -> Status:', err);
+        }
+      }
     }
   }
 
