@@ -313,56 +313,77 @@ export async function dispatchToChannels(
     console.warn('[Dispatcher] Falha ao gerar Arte Story, usando foto original:', err);
   }
 
-  return Promise.all(
-    enabledChannels.map(async (channel) => {
-      try {
-        if (channel.type === 'telegram') {
-          return await sendToTelegram(channel, offer, caption);
-        }
-
-        const account =
-          whatsappAccounts.find((a) => a.id === channel.whatsappAccountId) ||
-          whatsappAccounts[0];
-
-        if (channel.type === 'whatsapp_status') {
-          if (!account) {
-            return {
-              channelId: channel.id,
-              channelName: channel.name,
-              success: false,
-              message: 'Conecte um WhatsApp na aba Canais para postar no Status.',
-            };
-          }
-          // Status usa legenda curta otimizada (dentro do limite de caracteres do WhatsApp Status)
-          const statusCaption = renderStatusCaption(offer);
-          return await sendWhatsAppStatus(account, offer, statusCaption, storyArtBuffer);
-        }
-
-        if (account) {
-          return await sendViaWhatsAppAccount(
-            channel,
-            account,
-            offer,
-            caption,
-            storyArtBuffer
-          );
-        }
-
-        return {
-          channelId: channel.id,
-          channelName: channel.name,
-          success: false,
-          message:
-            'Nenhum WhatsApp conectado vinculado a este grupo. Conecte um WhatsApp na aba Canais.',
-        };
-      } catch (err) {
-        return {
-          channelId: channel.id,
-          channelName: channel.name,
-          success: false,
-          message: err instanceof Error ? err.message : 'Erro desconhecido no envio',
-        };
-      }
-    })
+  const groupAndOtherChannels = enabledChannels.filter(
+    (c) => c.type !== 'whatsapp_status'
   );
+  const statusChannels = enabledChannels.filter((c) => c.type === 'whatsapp_status');
+
+  const dispatchSingle = async (
+    channel: DistributionChannel
+  ): Promise<DispatchResult> => {
+    try {
+      if (channel.type === 'telegram') {
+        return await sendToTelegram(channel, offer, caption);
+      }
+
+      const account =
+        whatsappAccounts.find((a) => a.id === channel.whatsappAccountId) ||
+        whatsappAccounts[0];
+
+      if (channel.type === 'whatsapp_status') {
+        if (!account) {
+          return {
+            channelId: channel.id,
+            channelName: channel.name,
+            success: false,
+            message: 'Conecte um WhatsApp na aba Canais para postar no Status.',
+          };
+        }
+        // Status usa legenda curta otimizada (dentro do limite de caracteres do WhatsApp Status)
+        const statusCaption = renderStatusCaption(offer);
+        return await sendWhatsAppStatus(account, offer, statusCaption, storyArtBuffer);
+      }
+
+      if (account) {
+        return await sendViaWhatsAppAccount(
+          channel,
+          account,
+          offer,
+          caption,
+          storyArtBuffer
+        );
+      }
+
+      return {
+        channelId: channel.id,
+        channelName: channel.name,
+        success: false,
+        message:
+          'Nenhum WhatsApp conectado vinculado a este grupo. Conecte um WhatsApp na aba Canais.',
+      };
+    } catch (err) {
+      return {
+        channelId: channel.id,
+        channelName: channel.name,
+        success: false,
+        message: err instanceof Error ? err.message : 'Erro desconhecido no envio',
+      };
+    }
+  };
+
+  // 1. Primeiro posta nos Grupos (e Telegram)
+  const groupResults = await Promise.all(groupAndOtherChannels.map(dispatchSingle));
+
+  // 2. Assim que postar no grupo, aguarda 2s (evita conflito no socket) e posta imediatamente no Status!
+  const statusResults: DispatchResult[] = [];
+  if (statusChannels.length > 0) {
+    if (groupAndOtherChannels.length > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    for (const stChannel of statusChannels) {
+      statusResults.push(await dispatchSingle(stChannel));
+    }
+  }
+
+  return [...groupResults, ...statusResults];
 }
