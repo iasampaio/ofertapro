@@ -2,19 +2,18 @@ import sharp, { OverlayOptions } from 'sharp';
 import { Offer, StoreId } from '../types';
 
 const STORE_LABELS: Record<StoreId, { label: string; bg: string; fg: string }> = {
-  shopee: { label: 'SHOPEE OFICIAL', bg: '#FFEDD5', fg: '#EA580C' },
-  lomadee: { label: 'LOMADEE OFICIAL', bg: '#EDE9FE', fg: '#6D28D9' },
+  shopee: { label: 'SHOPEE', bg: '#FFEDD5', fg: '#EA580C' },
+  lomadee: { label: 'LOMADEE', bg: '#EDE9FE', fg: '#6D28D9' },
   mercadolivre: { label: 'MERCADO LIVRE', bg: '#FEF9C3', fg: '#A16207' },
   amazon: { label: 'AMAZON', bg: '#E2E8F0', fg: '#1E293B' },
   aliexpress: { label: 'ALIEXPRESS', bg: '#FEE2E2', fg: '#DC2626' },
 };
 
-const HEADLINES = [
-  'OFERTA IMPERDÍVEL!',
-  'PREÇO DESPENCOU!',
-  'ACHADINHO DO DIA!',
-  'SUPER PROMOÇÃO!',
-  'CORRE QUE ACABA!',
+const BOTTOM_PHRASES = [
+  ['Aproveite esse achadinho', 'com praticidade e economia!'],
+  ['Qualidade e o menor preço', 'selecionados para você!'],
+  ['Oferta verificada hoje,', 'corra antes que acabe!'],
+  ['O achadinho que você queria', 'pelo melhor preço do dia!'],
 ];
 
 function escapeXml(str: string): string {
@@ -26,7 +25,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function wrapTitle(title: string, maxCharsPerLine = 32, maxLines = 2): string[] {
+function wrapTitle(title: string, maxCharsPerLine = 17, maxLines = 2): string[] {
   const clean = title.replace(/\s+/g, ' ').trim();
   const words = clean.split(' ');
   const lines: string[] = [];
@@ -41,7 +40,6 @@ function wrapTitle(title: string, maxCharsPerLine = 32, maxLines = 2): string[] 
       if (current) lines.push(current);
       current = w;
     } else {
-      // Última linha: adiciona reticências se sobrarem palavras
       const base = current || w.slice(0, maxCharsPerLine - 3);
       lines.push(`${base.slice(0, maxCharsPerLine - 3)}...`);
       return lines;
@@ -53,67 +51,45 @@ function wrapTitle(title: string, maxCharsPerLine = 32, maxLines = 2): string[] 
   return lines.slice(0, maxLines);
 }
 
-function pickHeadline(seed: string): string {
+function pickBottomPhrase(seed: string): [string, string] {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 997;
   }
-  return HEADLINES[hash % HEADLINES.length];
+  const pair = BOTTOM_PHRASES[hash % BOTTOM_PHRASES.length];
+  return [pair[0], pair[1]];
 }
 
 function formatBRL(value: number): string {
   return `R$ ${value.toFixed(2).replace('.', ',')}`;
 }
 
-/** Gera pontos de uma estrela promocional explosiva (starburst) de 16 pontas */
-function buildStarburstPoints(
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-  points = 16
-): string {
-  const coords: string[] = [];
-  for (let i = 0; i < points * 2; i += 1) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = (Math.PI * i) / points - Math.PI / 2;
-    const x = (cx + r * Math.cos(angle)).toFixed(1);
-    const y = (cy + r * Math.sin(angle)).toFixed(1);
-    coords.push(`${x},${y}`);
-  }
-  return coords.join(' ');
-}
-
-/** Gera raios de luz radiando do centro (efeito promocional super chamativo) */
-function buildSunburstRays(cx: number, cy: number, radius: number, count = 18): string {
-  const rays: string[] = [];
-  const step = (Math.PI * 2) / count;
-  for (let i = 0; i < count; i += 1) {
-    const a1 = i * step;
-    const a2 = a1 + step * 0.42;
-    const x1 = (cx + radius * Math.cos(a1)).toFixed(1);
-    const y1 = (cy + radius * Math.sin(a1)).toFixed(1);
-    const x2 = (cx + radius * Math.cos(a2)).toFixed(1);
-    const y2 = (cy + radius * Math.sin(a2)).toFixed(1);
-    rays.push(
-      `<polygon points="${cx},${cy} ${x1},${y1} ${x2},${y2}" fill="#C084FC" fill-opacity="0.13" />`
-    );
-  }
-  return rays.join('');
+/**
+ * Desenha um coração estilizado (igual ao modelo de referência)
+ */
+function heartSvg(x: number, y: number, scale: number, strokeColor: string, rotate = 0): string {
+  return `<g transform="translate(${x},${y}) rotate(${rotate}) scale(${scale})">
+    <path d="M 0 10 C -22 -14, -42 12, 0 42 C 42 12, 22 -14, 0 10 Z"
+      fill="none" stroke="${strokeColor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>`;
 }
 
 /**
- * Arte Story 1080x1920 SUPER CHAMATIVA nas cores da marca
- * (Roxo Vibrante, Violeta/Magenta, Amarelo Ouro, Branco e Verde Neon),
- * com raios de luz, selo explosivo % OFF, estrelas de avaliacao,
- * faixas inclinadas dinamicas, checklist e bloco de preco gigante.
+ * Gera uma Arte Promocional 1080x1350 (formato 4:5 estilo Canva/Flyer Boutique)
+ * fiel ao layout de 2 colunas da referência:
+ * - Fundo lilás luminoso + faixas pinceladas em roxo vibrante/magenta
+ * - Topo com marca OfertaPro + subtítulo em itálico + coração
+ * - Esquerda: Foto GRANDE do produto em moldura brilhante + etiqueta de preço
+ * - Direita: Título em faixa roxa pincelada + 3 checks + selo circular % OFF & estrelas +
+ *            Bloco de preço "Por apenas: R$..." + faixa amarela "Garanta já o seu! ♥"
+ * - Rodapé esquerdo: Frase de destaque em faixa roxa pincelada
  */
 export async function generateOfferStoryArtBuffer(
   offer: Offer,
   rawImageBuffer?: Buffer
 ): Promise<Buffer> {
   const WIDTH = 1080;
-  const HEIGHT = 1920;
+  const HEIGHT = 1350;
 
   let productBuffer = rawImageBuffer;
   if (!productBuffer && offer.imageUrl) {
@@ -129,134 +105,169 @@ export async function generateOfferStoryArtBuffer(
   }
 
   const storeMeta = STORE_LABELS[offer.store] || STORE_LABELS.shopee;
-  const headline = pickHeadline(offer.id || offer.title);
-  const titleLines = wrapTitle(offer.title, 32, 2);
+  const titleLines = wrapTitle(offer.title, 18, 2);
   const priceText = formatBRL(offer.price);
   const hasOldPrice = Boolean(offer.originalPrice && offer.originalPrice > offer.price);
   const oldPriceText = hasOldPrice ? formatBRL(offer.originalPrice!) : '';
   const savings = hasOldPrice ? offer.originalPrice! - offer.price : 0;
+  const [bottomLine1, bottomLine2] = pickBottomPhrase(offer.id || offer.title);
 
+  // 3 destaques curtos e claros (para caber lindo na coluna direita igual à referência)
   const highlights: string[] = [];
   if (offer.rating && offer.rating >= 4) {
-    highlights.push(`Avaliação ${offer.rating.toFixed(1)} estrelas — Nota máxima`);
+    highlights.push(`Avaliação ${offer.rating.toFixed(1)} estrelas`);
   } else {
-    highlights.push(`Produto verificado • ${storeMeta.label}`);
+    highlights.push(`Loja ${storeMeta.label}`);
   }
 
   if (offer.sales && offer.sales >= 50) {
-    highlights.push(`+${offer.sales.toLocaleString('pt-BR')} unidades vendidas`);
+    highlights.push(`+${offer.sales.toLocaleString('pt-BR')} vendidos`);
   } else if (offer.discountPercent >= 5) {
-    highlights.push(`Super desconto de ${offer.discountPercent}% OFF hoje`);
+    highlights.push(`Desconto de ${offer.discountPercent}% OFF`);
   } else {
-    highlights.push('Destaque especial selecionado hoje');
+    highlights.push('Oferta verificada hoje');
   }
 
   if (offer.coupon) {
-    highlights.push(`Cupom ativo: ${offer.coupon.toUpperCase()}`);
+    highlights.push(`Cupom: ${offer.coupon.toUpperCase()}`);
   } else if (savings >= 5) {
-    highlights.push(`Economia real de ${formatBRL(savings)}`);
+    highlights.push(`Economize ${formatBRL(savings)}`);
   } else {
-    highlights.push('Link oficial com entrega rapida');
+    highlights.push('Entrega rápida oficial');
   }
-
-  const sunburstRays = buildSunburstRays(540, 620, 1450, 18);
 
   const bgSvg = `
   <svg width="${WIDTH}" height="${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <radialGradient id="vividBg" cx="50%" cy="35%" r="72%">
-        <stop offset="0%" stop-color="#A855F7" />
-        <stop offset="45%" stop-color="#6D28D9" />
-        <stop offset="100%" stop-color="#2E1065" />
+      <radialGradient id="boutiqueBg" cx="45%" cy="40%" r="75%">
+        <stop offset="0%" stop-color="#FFFFFF" />
+        <stop offset="48%" stop-color="#F5EBFF" />
+        <stop offset="100%" stop-color="#DFC4FF" />
       </radialGradient>
-      <linearGradient id="magentaSplash" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#9333EA" />
-        <stop offset="50%" stop-color="#C026D3" />
-        <stop offset="100%" stop-color="#7C3AED" />
+      <linearGradient id="vividBrush" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#7C3AED" />
+        <stop offset="55%" stop-color="#9333EA" />
+        <stop offset="100%" stop-color="#C026D3" />
       </linearGradient>
-      <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#FDE047" />
+      <linearGradient id="priceBrush" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6D28D9" />
+        <stop offset="50%" stop-color="#9333EA" />
+        <stop offset="100%" stop-color="#C026D3" />
+      </linearGradient>
+      <linearGradient id="yellowRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#FEF08A" />
         <stop offset="50%" stop-color="#FACC15" />
         <stop offset="100%" stop-color="#F59E0B" />
       </linearGradient>
+      <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#4C1D95" flood-opacity="0.22" />
+      </filter>
     </defs>
 
-    <!-- Fundo roxo vibrante com explosao de raios de luz -->
-    <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#vividBg)" />
-    ${sunburstRays}
+    <!-- Fundo luminoso lilás + flores/pétalas suaves nos cantos -->
+    <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#boutiqueBg)" />
+    <circle cx="40" cy="70" r="120" fill="#C084FC" fill-opacity="0.28" />
+    <circle cx="110" cy="40" r="70" fill="#E879F9" fill-opacity="0.22" />
+    <circle cx="1040" cy="90" r="110" fill="#A855F7" fill-opacity="0.18" />
+    <circle cx="40" cy="1290" r="130" fill="#C084FC" fill-opacity="0.30" />
+    <circle cx="1040" cy="1280" r="140" fill="#D8B4FE" fill-opacity="0.35" />
 
-    <!-- Brilhos decorativos (estrelinhas brancas/amarelas) -->
-    <circle cx="95" cy="180" r="14" fill="#FDE047" fill-opacity="0.85" />
-    <circle cx="985" cy="150" r="18" fill="#FFFFFF" fill-opacity="0.7" />
-    <circle cx="80" cy="1340" r="16" fill="#FDE047" fill-opacity="0.8" />
-    <circle cx="1005" cy="1460" r="14" fill="#FFFFFF" fill-opacity="0.75" />
+    <!-- TOPO: Faixa pincelada roxa vibrante "OfertaPro" + subtítulo + coração -->
+    <g transform="rotate(-1.2 480 78)" filter="url(#softShadow)">
+      <path d="M 120 34 Q 470 16 835 30 Q 860 72 825 118 Q 470 132 112 114 Q 88 74 120 34 Z" fill="url(#vividBrush)" />
+      <text x="475" y="96" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="68" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="5" paint-order="stroke">OfertaPro</text>
+    </g>
+    ${heartSvg(905, 42, 1.35, '#3B0764', 12)}
 
-    <!-- Faixa topo inclinada chamativa (Amarelo Ouro + Roxo Escuro) -->
-    <g transform="rotate(-2 540 105)">
-      <rect x="64" y="50" width="952" height="106" rx="53" fill="url(#goldRibbon)" stroke="#FFFFFF" stroke-width="6" />
-      <text x="540" y="121" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="52" font-weight="900" fill="#2E1065">${escapeXml(headline)}</text>
+    <text x="475" y="156" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="30" font-weight="800" font-style="italic" fill="#3B0764">Tudo o que você precisa com o menor preço!</text>
+
+    <!-- COLUNA ESQUERDA: Moldura grande brilhante da foto do produto -->
+    <g filter="url(#softShadow)">
+      <rect x="34" y="192" width="548" height="946" rx="38" fill="#FFFFFF" stroke="#C084FC" stroke-width="6" />
     </g>
 
-    <!-- Subtitulo OfertaPro + Loja -->
-    <rect x="260" y="176" width="560" height="48" rx="24" fill="#1E1B4B" fill-opacity="0.78" stroke="#E9D5FF" stroke-width="2" />
-    <text x="540" y="209" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="25" font-weight="900" fill="#FFFFFF">OFERTAPRO  •  ${escapeXml(storeMeta.label)}</text>
+    <!-- Selo da loja no topo direito da foto -->
+    <rect x="366" y="212" width="196" height="46" rx="23" fill="${storeMeta.bg}" stroke="${storeMeta.fg}" stroke-width="2.5" />
+    <text x="464" y="243" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="${storeMeta.fg}">${escapeXml(storeMeta.label)}</text>
 
-    <!-- Palco branco brilhante com borda dupla dourada para a foto do produto -->
-    <rect x="64" y="246" width="952" height="684" rx="46" fill="#FFFFFF" stroke="#FACC15" stroke-width="8" />
-
-    <!-- Faixa inclinada do nome do produto (Magenta/Roxo eletrico) -->
-    <g transform="rotate(1.2 540 1018)">
-      <rect x="54" y="950" width="972" height="136" rx="34" fill="url(#magentaSplash)" stroke="#FFFFFF" stroke-width="5" />
+    <!-- COLUNA DIREITA: Faixa pincelada do título do produto (igual "Kit Manicure com 3 peças!") -->
+    <g transform="rotate(-2.5 825 292)" filter="url(#softShadow)">
+      <path d="M 604 202 Q 825 184 1044 206 Q 1064 290 1038 378 Q 825 398 600 374 Q 584 288 604 202 Z" fill="url(#vividBrush)" />
       ${
         titleLines.length === 1
-          ? `<text x="540" y="1034" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="42" font-weight="900" fill="#FFFFFF">${escapeXml(titleLines[0])}</text>`
+          ? `<text x="824" y="308" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="44" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="4" paint-order="stroke">${escapeXml(titleLines[0])}</text>`
           : `
-        <text x="540" y="1008" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" fill="#FFFFFF">${escapeXml(titleLines[0])}</text>
-        <text x="540" y="1060" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="900" fill="#FDE047">${escapeXml(titleLines[1])}</text>
+        <text x="824" y="278" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="4" paint-order="stroke">${escapeXml(titleLines[0])}</text>
+        <text x="824" y="336" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="4" paint-order="stroke">${escapeXml(titleLines[1])}</text>
       `
       }
+      <!-- Sublinhado amarelo pincelado -->
+      <path d="M 665 362 Q 825 350 985 360" fill="none" stroke="#FACC15" stroke-width="9" stroke-linecap="round" />
     </g>
 
-    <!-- 3 Pills de destaque com check verde neon -->
+    <!-- COLUNA DIREITA: 3 Pills com bolinha roxa + check branco (igual à referência!) -->
     ${highlights
       .map((item, idx) => {
-        const y = 1114 + idx * 74;
+        const y = 420 + idx * 72;
         return `
-      <rect x="86" y="${y}" width="908" height="60" rx="30" fill="#FFFFFF" stroke="#D8B4FE" stroke-width="3" />
-      <circle cx="122" cy="${y + 30}" r="22" fill="#16A34A" />
-      <path d="M112 ${y + 30} L119 ${y + 37} L133 ${y + 22}" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="160" y="${y + 40}" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="900" fill="#1E1B4B">${escapeXml(item)}</text>
+      <g filter="url(#softShadow)">
+        <rect x="614" y="${y}" width="430" height="54" rx="27" fill="#FFFFFF" stroke="#E9D5FF" stroke-width="2.5" />
+        <circle cx="642" cy="${y + 27}" r="24" fill="url(#vividBrush)" />
+        <path d="M 631 ${y + 27} L 639 ${y + 35} L 654 ${y + 19}" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="678" y="${y + 36}" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="25" font-weight="800" fill="#1E1B4B">${escapeXml(item)}</text>
+      </g>
     `;
       })
       .join('')}
 
-    <!-- Bloco de Preco GIGANTE inclinado (super chamativo!) -->
-    <g transform="rotate(-1.5 540 1495)">
-      <rect x="68" y="1352" width="944" height="286" rx="46" fill="url(#magentaSplash)" stroke="#FDE047" stroke-width="8" />
+    <!-- COLUNA DIREITA: Selo circular de destaque (Desconto % OFF + Estrelas — no lugar do círculo da referência!) -->
+    <g filter="url(#softShadow)">
+      <circle cx="812" cy="775" r="126" fill="url(#priceBrush)" stroke="#FFFFFF" stroke-width="8" />
+      <circle cx="812" cy="775" r="112" fill="none" stroke="#FACC15" stroke-width="4" stroke-dasharray="10 7" />
+      ${
+        offer.discountPercent > 0
+          ? `
+        <text x="812" y="766" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="68" font-weight="900" fill="#FFFFFF" stroke="#2E1065" stroke-width="4" paint-order="stroke">-${offer.discountPercent}%</text>
+        <text x="812" y="812" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="900" fill="#FDE047">OFF HOJE!</text>
+      `
+          : `
+        <text x="812" y="764" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" fill="#FDE047">OFERTA</text>
+        <text x="812" y="810" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" fill="#FFFFFF">EXCLUSIVA</text>
+      `
+      }
+      <!-- Estrelinhas douradas dentro do círculo -->
+      <text x="812" y="858" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="24" font-weight="900" fill="#FDE047">${offer.rating && offer.rating >= 4 ? `★ ${offer.rating.toFixed(1)} NOTA` : '★ VERIFICADA'}</text>
+    </g>
+    ${heartSvg(968, 708, 0.85, '#9333EA', 14)}
+    ${heartSvg(992, 765, 0.65, '#C026D3', -10)}
+
+    <!-- COLUNA DIREITA INFERIOR: Splash de Preço "Por apenas: R$ XX,XX" (igualzinho à referência!) -->
+    <g transform="rotate(-2 828 1068)" filter="url(#softShadow)">
+      <path d="M 600 946 Q 828 920 1054 948 Q 1074 1068 1046 1184 Q 828 1212 598 1180 Q 578 1064 600 946 Z" fill="url(#priceBrush)" />
       ${
         hasOldPrice
-          ? `<text x="540" y="1408" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="800" fill="#F3E8FF" text-decoration="line-through">DE ${escapeXml(oldPriceText)}</text>`
+          ? `<text x="826" y="992" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="800" fill="#F3E8FF" text-decoration="line-through">De ${escapeXml(oldPriceText)}</text>`
           : ''
       }
-      <text x="540" y="${hasOldPrice ? 1462 : 1438}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" font-style="italic" fill="#FDE047">POR APENAS:</text>
-      <text x="540" y="${hasOldPrice ? 1584 : 1568}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="116" font-weight="900" fill="#FFFFFF" stroke="#2E1065" stroke-width="6">${escapeXml(priceText)}</text>
+      <text x="826" y="${hasOldPrice ? 1038 : 1018}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="3" paint-order="stroke">Por apenas:</text>
+      <text x="826" y="${hasOldPrice ? 1138 : 1126}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="88" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="6" paint-order="stroke">${escapeXml(priceText)}</text>
+      <!-- Traço amarelo embaixo do preço -->
+      <path d="M 678 1164 Q 828 1152 980 1162" fill="none" stroke="#FACC15" stroke-width="10" stroke-linecap="round" />
     </g>
 
-    ${
-      savings >= 5
-        ? `
-      <rect x="255" y="1618" width="570" height="58" rx="29" fill="#16A34A" stroke="#FFFFFF" stroke-width="4" />
-      <text x="540" y="1657" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="900" fill="#FFFFFF">ECONOMIZE ${escapeXml(formatBRL(savings))} AGORA!</text>
-    `
-        : ''
-    }
+    <!-- Faixa amarela inferior direita: "Garanta já o seu! ♥" -->
+    <g transform="rotate(-1.5 828 1265)" filter="url(#softShadow)">
+      <rect x="612" y="1220" width="432" height="78" rx="39" fill="url(#yellowRibbon)" stroke="#FFFFFF" stroke-width="4" />
+      <text x="808" y="1272" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="900" font-style="italic" fill="#2E1065">Garanta já o seu!</text>
+    </g>
+    ${heartSvg(992, 1236, 0.72, '#2E1065', 8)}
 
-    <!-- Faixa CTA Amarelo Ouro gigante "GARANTA JÁ O SEU!" -->
-    <rect x="92" y="1700" width="896" height="106" rx="53" fill="url(#goldRibbon)" stroke="#FFFFFF" stroke-width="6" />
-    <text x="540" y="1768" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="900" fill="#2E1065">GARANTA JÁ O SEU!</text>
-
-    <!-- Rodape -->
-    <text x="540" y="1862" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="800" fill="#F3E8FF">TOQUE NO LINK NA LEGENDA OU NO STORY</text>
+    <!-- RODAPÉ ESQUERDO: Faixa pincelada roxa com frase chamativa (igual "Cuide de suas unhas com praticidade e beleza!") -->
+    <g transform="rotate(-1.8 308 1232)" filter="url(#softShadow)">
+      <path d="M 38 1164 Q 308 1146 574 1166 Q 590 1232 568 1300 Q 308 1318 36 1296 Q 22 1232 38 1164 Z" fill="url(#vividBrush)" />
+      <text x="306" y="1220" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="3" paint-order="stroke">${escapeXml(bottomLine1)}</text>
+      <text x="306" y="1268" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="3" paint-order="stroke">${escapeXml(bottomLine2)}</text>
+    </g>
   </svg>`;
 
   const overlays: OverlayOptions[] = [];
@@ -264,7 +275,7 @@ export async function generateOfferStoryArtBuffer(
   if (productBuffer) {
     try {
       const resizedProduct = await sharp(productBuffer)
-        .resize(840, 620, {
+        .resize(504, 830, {
           fit: 'contain',
           background: { r: 255, g: 255, b: 255, alpha: 1 },
         })
@@ -273,44 +284,27 @@ export async function generateOfferStoryArtBuffer(
 
       overlays.push({
         input: resizedProduct,
-        top: 278,
-        left: 120,
+        top: 274,
+        left: 56,
       });
     } catch (err) {
       console.warn('[StoryArtGenerator] Falha ao processar foto do produto:', err);
     }
   }
 
-  // Selo EXPLOSIVO (Starburst 16 pontas) "-XX% OFF" verde neon + borda amarela!
+  // Etiqueta fofa de desconto/preço no canto superior esquerdo da foto
   if (offer.discountPercent > 0) {
-    const starPoints = buildStarburstPoints(135, 135, 128, 98, 16);
-    const starburstSvg = `
-    <svg width="270" height="270" xmlns="http://www.w3.org/2000/svg">
-      <g transform="rotate(-10 135 135)">
-        <polygon points="${starPoints}" fill="#16A34A" stroke="#FDE047" stroke-width="7" />
-        <text x="135" y="132" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="56" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}%</text>
-        <text x="135" y="174" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="900" fill="#FDE047">OFF!</text>
+    const tagSvg = `
+    <svg width="210" height="74" xmlns="http://www.w3.org/2000/svg">
+      <g transform="rotate(-6 105 37)">
+        <rect x="6" y="6" width="198" height="62" rx="18" fill="#16A34A" stroke="#FFFFFF" stroke-width="5" />
+        <text x="105" y="48" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}% OFF</text>
       </g>
     </svg>`;
     overlays.push({
-      input: Buffer.from(starburstSvg),
-      top: 215,
-      left: 38,
-    });
-  }
-
-  // Selo de avaliacao 5 estrelas no canto inferior direito da foto
-  if (offer.rating && offer.rating >= 4) {
-    const ratingSvg = `
-    <svg width="260" height="72" xmlns="http://www.w3.org/2000/svg">
-      <rect x="4" y="4" width="252" height="64" rx="32" fill="#2E1065" stroke="#FDE047" stroke-width="5" />
-      <polygon points="44,18 49,30 62,30 52,38 56,50 44,42 32,50 36,38 26,30 39,30" fill="#FDE047" />
-      <text x="150" y="47" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="900" fill="#FFFFFF">${offer.rating.toFixed(1)} NOTA</text>
-    </svg>`;
-    overlays.push({
-      input: Buffer.from(ratingSvg),
-      top: 842,
-      left: 744,
+      input: Buffer.from(tagSvg),
+      top: 204,
+      left: 44,
     });
   }
 
