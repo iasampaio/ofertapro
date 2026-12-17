@@ -173,7 +173,12 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
   );
 
   const anySuccess = results.some((r) => r.success);
-  dbStore.recordAutopilotRun(user.id, offer.id);
+  // Só marca a rodada como concluída se pelo menos 1 envio deu certo
+  // (se falhou por queda momentânea do WhatsApp, tenta de novo sem perder o ciclo!)
+  if (anySuccess) {
+    dbStore.recordAutopilotRun(user.id, offer.id);
+    dbStore.incrementUsage(user.id);
+  }
 
   // Registra também no histórico da Agenda para o usuário ver o que o Piloto postou
   const post = dbStore.addScheduledPost(user.id, {
@@ -196,33 +201,39 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
   return anySuccess;
 }
 
+let autopilotLock = false;
+
 /**
  * Verifica todos os assinantes PRO com Piloto Automático Contínuo ATIVADO
  * e dispara uma nova oferta sempre que o intervalo (em minutos) tiver passado (08h–22h Brasília).
  */
 export async function processContinuousAutopilot(): Promise<number> {
-  if (!isWithinBrazilBusinessHours()) return 0;
+  if (!isWithinBrazilBusinessHours() || autopilotLock) return 0;
+  autopilotLock = true;
+  try {
+    const activeUsers = dbStore.listAutopilotActiveUsers();
+    const now = Date.now();
+    let executed = 0;
 
-  const activeUsers = dbStore.listAutopilotActiveUsers();
-  const now = Date.now();
-  let executed = 0;
+    for (const user of activeUsers) {
+      const cfg = user.autopilotConfig;
+      if (!cfg) continue;
 
-  for (const user of activeUsers) {
-    const cfg = user.autopilotConfig;
-    if (!cfg) continue;
+      const intervalMs = Math.max(1, cfg.intervalMinutes) * 60 * 1000;
+      const lastRunMs = user.autopilotLastRun ? new Date(user.autopilotLastRun).getTime() : 0;
 
-    const intervalMs = Math.max(1, cfg.intervalMinutes) * 60 * 1000;
-    const lastRunMs = user.autopilotLastRun ? new Date(user.autopilotLastRun).getTime() : 0;
-
-    if (!lastRunMs || now - lastRunMs >= intervalMs) {
-      await runContinuousAutopilotForUser(user).catch((err) => {
-        console.error(`[Autopilot] Erro no usuário ${user.email}:`, err);
-      });
-      executed += 1;
+      if (!lastRunMs || now - lastRunMs >= intervalMs) {
+        await runContinuousAutopilotForUser(user).catch((err) => {
+          console.error(`[Autopilot] Erro no usuário ${user.email}:`, err);
+        });
+        executed += 1;
+      }
     }
-  }
 
-  return executed;
+    return executed;
+  } finally {
+    autopilotLock = false;
+  }
 }
 
 export async function processDueScheduledPosts(forceIgnoreWindow = false): Promise<number> {

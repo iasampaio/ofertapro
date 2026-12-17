@@ -16,20 +16,27 @@ async function bootstrap() {
   await restoreFromCloud();
 
   // 2. Importa rotas e agendador somente após a restauração concluída
-  const [{ authRouter }, { offersRouter }, { automationRouter }, { billingRouter }, { startCloudScheduler }] =
-    await Promise.all([
-      import('./routes/auth'),
-      import('./routes/offers'),
-      import('./routes/automation'),
-      import('./routes/billing'),
-      import('./services/scheduler'),
-    ]);
+  const [
+    { authRouter },
+    { offersRouter },
+    { automationRouter },
+    { billingRouter },
+    { processContinuousAutopilot, startCloudScheduler },
+  ] = await Promise.all([
+    import('./routes/auth'),
+    import('./routes/offers'),
+    import('./routes/automation'),
+    import('./routes/billing'),
+    import('./services/scheduler'),
+  ]);
 
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/health', (_req, res) => {
+    // Dispara verificação do Piloto Automático sempre que o cron-job.org bater no /health
+    processContinuousAutopilot().catch(() => {});
     res.json({
       status: 'ok',
       service: 'OfertaPro Cloud API (Multi-Usuário + Neon Sync)',

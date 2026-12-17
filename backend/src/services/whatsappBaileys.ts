@@ -183,7 +183,12 @@ export async function reconnectBaileysSession(
 
   const { baileys, pino } = await loadBaileys();
   const makeWASocket = baileys.default || baileys.makeWASocket;
-  const { useMultiFileAuthState, fetchLatestBaileysVersion } = baileys;
+  const { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } = baileys;
+
+  const prev = sessions.get(accountId);
+  if (prev?.connected && prev.sock) {
+    return prev;
+  }
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
   const { version } = await fetchLatestBaileysVersion();
@@ -197,13 +202,15 @@ export async function reconnectBaileysSession(
     browser: ['Ubuntu', 'Chrome', '20.0.04'],
     markOnlineOnConnect: false,
     syncFullHistory: false,
+    connectTimeoutMs: 30000,
+    keepAliveIntervalMs: 15000,
   });
 
   const entry: ActiveSession = {
     sock,
     connected: false,
     phoneNumber,
-    contactJids: new Set<string>(),
+    contactJids: prev?.contactJids || new Set<string>(),
   };
   sessions.set(accountId, entry);
 
@@ -227,17 +234,43 @@ export async function reconnectBaileysSession(
       }
     }
   });
-  sock.ev.on('connection.update', (update: { connection?: string }) => {
-    if (update.connection === 'open') {
-      entry.connected = true;
-      console.log(`[Baileys] Reconectado com sucesso: ${phoneNumber}`);
-    } else if (update.connection === 'close') {
-      entry.connected = false;
-    }
+
+  // Aguarda realmente a conexão abrir (até 18s) antes de tentar enviar imagem!
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    const timer = setTimeout(done, 18000);
+
+    sock.ev.on(
+      'connection.update',
+      (update: {
+        connection?: string;
+        lastDisconnect?: { error?: { output?: { statusCode?: number } } };
+      }) => {
+        if (update.connection === 'open') {
+          entry.connected = true;
+          console.log(`[Baileys] Reconectado com sucesso: ${phoneNumber}`);
+          done();
+        } else if (update.connection === 'close') {
+          entry.connected = false;
+          const code = update.lastDisconnect?.error?.output?.statusCode;
+          const loggedOut = code === DisconnectReason.loggedOut || code === 401;
+          if (loggedOut) {
+            sessions.delete(accountId);
+            done();
+          }
+        }
+      }
+    );
   });
 
-  await new Promise((resolve) => setTimeout(resolve, 2500));
-  return entry;
+  return entry.connected ? entry : null;
 }
 
 export async function sendBaileysImage(
