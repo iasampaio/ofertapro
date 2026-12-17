@@ -582,6 +582,7 @@ automationRouter.post('/schedule/batch-by-niche', async (req: AuthenticatedReque
     const {
       niche,
       niches,
+      stores,
       intervalMinutes = 30,
       minDiscount = 0,
       count = 5,
@@ -591,6 +592,7 @@ automationRouter.post('/schedule/batch-by-niche', async (req: AuthenticatedReque
     } = req.body as {
       niche?: NicheId;
       niches?: NicheId[];
+      stores?: Array<'shopee' | 'lomadee' | 'mercadolivre' | 'amazon' | 'aliexpress'>;
       intervalMinutes?: number;
       minDiscount?: number;
       count?: number;
@@ -666,6 +668,7 @@ automationRouter.post('/schedule/batch-by-niche', async (req: AuthenticatedReque
       user.id,
       {
         niches: chosenNiches,
+        stores: Array.isArray(stores) && stores.length > 0 ? stores : undefined,
         intervalMinutes: safeInterval,
         minDiscount: safeMinDiscount,
         targetMode,

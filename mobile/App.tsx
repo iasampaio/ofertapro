@@ -33,8 +33,8 @@ const MENU_ITEMS: Array<{
   {
     key: 'showcase',
     icon: 'flame-outline',
-    label: 'Vitrine & Cupons',
-    subtitle: 'Achadinhos das 4 lojas + Cupons',
+    label: 'Vitrine & Artes Story',
+    subtitle: 'Artes p/ Status WA, Instagram e Cupons',
   },
   {
     key: 'automation',

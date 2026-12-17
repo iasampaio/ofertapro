@@ -13,7 +13,7 @@
       "backgroundColor": "#7C3AED"
     },
     "android": {
-      "package": "com.seudominio.ofertapro",
+      "package": "com.iasampaio.ofertapro",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -25,10 +25,13 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.seudominio.ofertapro"
+      "bundleIdentifier": "com.iasampaio.ofertapro"
     },
     "extra": {
-      "apiUrl": "https://ofertapro-api.onrender.com"
+      "apiUrl": "https://ofertapro-api-iwca.onrender.com",
+      "eas": {
+        "projectId": "c6bb5b53-0966-4d8c-a8cf-7272ea9325e7"
+      }
     },
     "plugins": [
       "expo-sharing"

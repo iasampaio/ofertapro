@@ -844,35 +844,37 @@ export function ChannelsScreen({
         </TouchableOpacity>
       </View>
 
-      {/* 5. SERVIDOR NA NUVEM */}
-      <View
-        style={[
-          styles.section,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          ☁️ Servidor na Nuvem
-        </Text>
-        <TextInput
-          style={[styles.input, inputThemeStyle]}
-          placeholderTextColor={colors.textMuted}
-          value={serverUrl}
-          onChangeText={setServerUrl}
-          placeholder="https://ofertapro-api.onrender.com"
-          autoCapitalize="none"
-        />
-        <TouchableOpacity
-          style={[styles.saveBtn, { backgroundColor: colors.save }]}
-          onPress={() => {
-            setApiBaseUrl(serverUrl);
-            onRefreshSettings();
-            Alert.alert('Servidor salvo ✅', serverUrl);
-          }}
+      {/* 5. SERVIDOR NA NUVEM — Oculto para usuários comuns (apenas conta da dona) */}
+      {settings?.user?.email?.toLowerCase() === 'iasampaio.2014@gmail.com' ? (
+        <View
+          style={[
+            styles.section,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
         >
-          <Text style={styles.primaryBtnText}>✅ Salvar e Conectar Servidor</Text>
-        </TouchableOpacity>
-      </View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            ☁️ Servidor na Nuvem (Admin)
+          </Text>
+          <TextInput
+            style={[styles.input, inputThemeStyle]}
+            placeholderTextColor={colors.textMuted}
+            value={serverUrl}
+            onChangeText={setServerUrl}
+            placeholder="https://ofertapro-api-iwca.onrender.com"
+            autoCapitalize="none"
+          />
+          <TouchableOpacity
+            style={[styles.saveBtn, { backgroundColor: colors.save }]}
+            onPress={() => {
+              setApiBaseUrl(serverUrl);
+              onRefreshSettings();
+              Alert.alert('Servidor salvo ✅', serverUrl);
+            }}
+          >
+            <Text style={styles.primaryBtnText}>✅ Salvar e Conectar Servidor</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

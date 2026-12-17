@@ -34,9 +34,25 @@ export async function searchOffersAcrossStores(
     })
   );
 
-  const offers = results
-    .flatMap((r) => r.offers)
-    .sort((a, b) => b.discountPercent - a.discountPercent);
+  // Ordena internamente cada loja por desconto e intercala (round-robin)
+  // para que produtos da Lomadee apareçam junto com a Shopee já no topo!
+  const buckets = results
+    .map((r) => [...r.offers].sort((a, b) => b.discountPercent - a.discountPercent))
+    .filter((b) => b.length > 0);
+
+  const offers: Offer[] = [];
+  let idx = 0;
+  let added = true;
+  while (added) {
+    added = false;
+    for (const bucket of buckets) {
+      if (idx < bucket.length) {
+        offers.push(bucket[idx]);
+        added = true;
+      }
+    }
+    idx += 1;
+  }
 
   const liveStores = results.filter((r) => r.mode === 'live').map((r) => r.store);
 

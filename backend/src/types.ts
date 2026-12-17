@@ -134,6 +134,7 @@ export interface CopyTemplate {
 
 export interface AutopilotConfig {
   niches: NicheId[];
+  stores?: StoreId[];
   intervalMinutes: number;
   minDiscount: number;
   targetMode: 'groups' | 'status' | 'both';

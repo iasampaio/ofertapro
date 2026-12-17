@@ -11,13 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  api,
-  AuthUser,
-  getApiBaseUrl,
-  setApiBaseUrl,
-  setAuthToken,
-} from '../services/api';
+import { api, AuthUser, setAuthToken } from '../services/api';
 import { useTheme } from '../theme';
 
 interface AuthScreenProps {
@@ -30,12 +24,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
-  const [showServerConfig, setShowServerConfig] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit() {
-    setApiBaseUrl(serverUrl);
     if (!email.trim() || !password) {
       Alert.alert('Atenção', 'Preencha e-mail e senha.');
       return;
@@ -191,33 +182,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </Text>
             )}
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.serverToggle}
-            onPress={() => setShowServerConfig((v) => !v)}
-          >
-            <Text style={[styles.serverToggleText, { color: colors.textMuted }]}>
-              ⚙️ {showServerConfig ? 'Ocultar' : 'Configurar'} endereço do servidor (teste local)
-            </Text>
-          </TouchableOpacity>
-
-          {showServerConfig ? (
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.inputBg,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              placeholderTextColor={colors.textMuted}
-              value={serverUrl}
-              onChangeText={setServerUrl}
-              placeholder="http://192.168.1.8:3333"
-              autoCapitalize="none"
-            />
-          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

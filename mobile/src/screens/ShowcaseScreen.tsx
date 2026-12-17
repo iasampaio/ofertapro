@@ -10,24 +10,32 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { AdBanner } from '../components/AdBanner';
 import { OfferCard } from '../components/OfferCard';
+import {
+  STORY_TEMPLATES,
+  StoryArtCard,
+  StoryTemplateId,
+} from '../components/StoryArtCard';
+import { StoryArtModal } from '../components/StoryArtModal';
 import { api, Offer, StoreCoupon, StoreId } from '../services/api';
-import { shareOfferWithPhoto } from '../services/shareOffer';
 import { STORE_META, useTheme } from '../theme';
 
 const STORES: Array<{ id: StoreId | 'all'; label: string }> = [
   { id: 'all', label: 'Todas' },
   { id: 'shopee', label: 'Shopee' },
-  { id: 'lomadee', label: 'Lojas BR' },
+  { id: 'lomadee', label: 'Lomadee' },
   { id: 'mercadolivre', label: 'Mercado Livre' },
   { id: 'amazon', label: 'Amazon' },
   { id: 'aliexpress', label: 'AliExpress' },
 ];
+
+type ShowcaseSection = 'stories' | 'offers' | 'coupons';
 
 interface ShowcaseScreenProps {
   isPro: boolean;
@@ -35,28 +43,37 @@ interface ShowcaseScreenProps {
 
 export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
   const { colors } = useTheme();
-  const [section, setSection] = useState<'offers' | 'coupons'>('offers');
+  const { width: screenWidth } = useWindowDimensions();
+
+  // Já abre na Vitrine com opção direta de Artes Story, Achadinhos e Cupons
+  const [section, setSection] = useState<ShowcaseSection>('stories');
   const [offers, setOffers] = useState<Offer[]>([]);
   const [coupons, setCoupons] = useState<StoreCoupon[]>([]);
   const [query, setQuery] = useState('');
   const [selectedStore, setSelectedStore] = useState<StoreId | 'all'>('all');
   const [loading, setLoading] = useState(true);
 
+  const [selectedTemplate, setSelectedTemplate] = useState<StoryTemplateId>('roxo');
+  const [storyOffer, setStoryOffer] = useState<Offer | null>(null);
+  const [storyCoupon, setStoryCoupon] = useState<StoreCoupon | null>(null);
+
+  const feedArtWidth = Math.min(270, Math.max(215, screenWidth - 76));
+
   async function loadData() {
     setLoading(true);
     try {
-      if (section === 'offers') {
+      if (section === 'coupons') {
+        const res = await api.getCoupons(selectedStore);
+        setCoupons(res.coupons);
+      } else {
         const stores = selectedStore === 'all' ? [] : [selectedStore];
         const res = await api.getShowcase(query, stores);
         setOffers(res.offers);
-      } else {
-        const res = await api.getCoupons(selectedStore);
-        setCoupons(res.coupons);
       }
     } catch {
       Alert.alert(
         'Servidor offline',
-        'Inicie o backend (npm run dev na pasta backend) ou verifique o endereço na aba Canais.'
+        'Não foi possível conectar ao servidor agora. Tente atualizar em alguns segundos.'
       );
     } finally {
       setLoading(false);
@@ -76,12 +93,14 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
     }
   }
 
-  async function handleShareOffer(offer: Offer) {
-    const storeLabel = STORE_META[offer.store].label;
-    const text = `🔥 Achadinho na ${storeLabel}!\n${offer.title}\nPor R$ ${offer.price
-      .toFixed(2)
-      .replace('.', ',')} (-${offer.discountPercent}% OFF)\n👉 ${offer.affiliateUrl}`;
-    await shareOfferWithPhoto(offer.imageUrl, text);
+  function handleOpenStoryForOffer(offer: Offer) {
+    setStoryCoupon(null);
+    setStoryOffer(offer);
+  }
+
+  function handleOpenStoryForCoupon(coupon: StoreCoupon) {
+    setStoryOffer(null);
+    setStoryCoupon(coupon);
   }
 
   async function handleCopyAndUseCoupon(coupon: StoreCoupon) {
@@ -122,43 +141,46 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
+      <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>
-            Achadinhos do Dia
+            Vitrine & Artes Story
           </Text>
-          <Text style={[styles.headerSub, { color: colors.textMuted, marginBottom: 0 }]}>
-            Shopee, Mercado Livre, Amazon e AliExpress
+          <Text style={[styles.headerSub, { color: colors.textMuted }]}>
+            Pronto para Status WhatsApp e Instagram Stories
           </Text>
         </View>
         <TouchableOpacity
           activeOpacity={0.75}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            backgroundColor: colors.primarySoft,
-            paddingHorizontal: 10,
-            paddingVertical: 7,
-            borderRadius: 10,
-          }}
+          style={[styles.refreshBtn, { backgroundColor: colors.primarySoft }]}
           onPress={loadData}
         >
           <Ionicons name="refresh" size={15} color={colors.primaryDark} />
-          <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12 }}>
+          <Text style={[styles.refreshText, { color: colors.primaryDark }]}>
             Atualizar
           </Text>
         </TouchableOpacity>
       </View>
 
+      {/* Abas: Artes Story | Achadinhos | Cupons */}
       <View style={[styles.segmentRow, { backgroundColor: colors.primarySoft }]}>
+        <TouchableOpacity
+          style={[
+            styles.segmentBtn,
+            section === 'stories' && { backgroundColor: colors.primary },
+          ]}
+          onPress={() => setSection('stories')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              { color: section === 'stories' ? '#FFFFFF' : colors.primaryDark },
+            ]}
+          >
+            🎨 Artes Story
+          </Text>
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={[
             styles.segmentBtn,
@@ -172,9 +194,10 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
               { color: section === 'offers' ? '#FFFFFF' : colors.primaryDark },
             ]}
           >
-            🛍️ Achadinhos
+            🛍️ Lista
           </Text>
         </TouchableOpacity>
+
         <TouchableOpacity
           style={[
             styles.segmentBtn,
@@ -188,12 +211,12 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
               { color: section === 'coupons' ? '#FFFFFF' : colors.primaryDark },
             ]}
           >
-            🎟️ Cupons (Manual)
+            🎟️ Cupons
           </Text>
         </TouchableOpacity>
       </View>
 
-      {section === 'offers' ? (
+      {section !== 'coupons' ? (
         <View style={styles.searchRow}>
           <TextInput
             style={[
@@ -225,10 +248,11 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
             { backgroundColor: colors.primarySoft, color: colors.primaryDark },
           ]}
         >
-          💡 Cupons não são disparados no piloto automático — você escolhe aqui qual cupom quer copiar ou postar!
+          💡 Escolha qualquer cupom para copiar, postar em texto ou gerar a Arte Story pronta!
         </Text>
       )}
 
+      {/* Filtros de loja */}
       <View style={styles.chipsRow}>
         {STORES.map((s) => {
           const active = selectedStore === s.id;
@@ -257,10 +281,103 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         })}
       </View>
 
+      {/* Seletor rápido de tema das artes quando estiver em Artes Story */}
+      {section === 'stories' ? (
+        <View style={styles.templateBar}>
+          {STORY_TEMPLATES.map((t) => {
+            const active = selectedTemplate === t.id;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                activeOpacity={0.8}
+                onPress={() => setSelectedTemplate(t.id)}
+                style={[
+                  styles.templateBtn,
+                  {
+                    backgroundColor: active ? colors.primarySoft : colors.card,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: t.swatch, borderColor: colors.border },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.templateLabel,
+                    { color: active ? colors.primaryDark : colors.text },
+                  ]}
+                >
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
+
       <AdBanner isPro={isPro} />
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 32 }} />
+      ) : section === 'stories' ? (
+        <FlatList
+          data={offers}
+          keyExtractor={(item) => item.id}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
+          renderItem={({ item }) => (
+            <View
+              style={[
+                styles.storyFeedCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <TouchableOpacity
+                activeOpacity={0.92}
+                onPress={() => handleOpenStoryForOffer(item)}
+                style={styles.storyPreviewCenter}
+              >
+                <StoryArtCard
+                  offer={item}
+                  template={selectedTemplate}
+                  ctaMode="whatsapp"
+                  width={feedArtWidth}
+                />
+              </TouchableOpacity>
+
+              <View style={styles.storyFeedActions}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={[styles.storyPostBtn, { backgroundColor: '#16A34A' }]}
+                  onPress={() => handleOpenStoryForOffer(item)}
+                >
+                  <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
+                  <Ionicons name="logo-instagram" size={16} color="#FFFFFF" />
+                  <Text style={styles.storyPostBtnText}>
+                    Postar no Status / Instagram
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={[styles.storyLinkBtn, { backgroundColor: colors.primarySoft }]}
+                  onPress={() => handleOpenOffer(item)}
+                >
+                  <Ionicons name="cart-outline" size={16} color={colors.primaryDark} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+          contentContainerStyle={{ paddingBottom: 28 }}
+          ListEmptyComponent={
+            <Text style={[styles.empty, { color: colors.textMuted }]}>
+              Nenhuma oferta encontrada.
+            </Text>
+          }
+        />
       ) : section === 'offers' ? (
         <FlatList
           data={offers}
@@ -271,8 +388,8 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
               offer={item}
               primaryLabel="Pegar Oferta 🛒"
               onPrimaryPress={handleOpenOffer}
-              secondaryLabel="Enviar"
-              onSecondaryPress={handleShareOffer}
+              secondaryLabel="🎨 Arte Story"
+              onSecondaryPress={handleOpenStoryForOffer}
             />
           )}
           contentContainerStyle={{ paddingBottom: 24 }}
@@ -338,13 +455,19 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
                     style={[styles.couponPrimaryBtn, { backgroundColor: colors.primary }]}
                     onPress={() => handleCopyAndUseCoupon(item)}
                   >
-                    <Text style={styles.couponPrimaryText}>Copiar e Usar 🛒</Text>
+                    <Text style={styles.couponPrimaryText}>Copiar 🛒</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.couponPostBtn, { backgroundColor: colors.save }]}
+                    onPress={() => handleOpenStoryForCoupon(item)}
+                  >
+                    <Text style={styles.couponPostText}>🎨 Arte Story</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.couponShareIconBtn, { backgroundColor: colors.primarySoft }]}
                     onPress={() => handlePostCouponManually(item)}
                   >
-                    <Text style={styles.couponPostText}>Postar Cupom 📲</Text>
+                    <Ionicons name="share-social-outline" size={16} color={colors.primaryDark} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -358,6 +481,18 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
           }
         />
       )}
+
+      {/* Modal de exportação da Arte 9:16 para Status WhatsApp e Instagram Stories */}
+      <StoryArtModal
+        visible={Boolean(storyOffer || storyCoupon)}
+        offer={storyOffer}
+        coupon={storyCoupon}
+        initialTemplate={selectedTemplate}
+        onClose={() => {
+          setStoryOffer(null);
+          setStoryCoupon(null);
+        }}
+      />
     </View>
   );
 }
@@ -368,13 +503,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
   },
   headerSub: {
     fontSize: 12,
-    marginBottom: 10,
+  },
+  refreshBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  refreshText: {
+    fontWeight: '800',
+    fontSize: 12,
   },
   segmentRow: {
     flexDirection: 'row',
@@ -389,8 +541,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   segmentText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
   },
   couponNote: {
     fontSize: 12,
@@ -425,7 +577,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   chip: {
     paddingHorizontal: 10,
@@ -437,16 +589,67 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  adSlot: {
-    borderRadius: 10,
-    padding: 9,
+  templateBar: {
+    flexDirection: 'row',
+    gap: 6,
     marginBottom: 10,
+  },
+  templateBtn: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  swatch: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     borderWidth: 1,
   },
-  adText: {
+  templateLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '800',
+  },
+  storyFeedCard: {
+    borderRadius: 18,
+    padding: 12,
+    marginBottom: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  storyPreviewCenter: {
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  storyFeedActions: {
+    flexDirection: 'row',
+    gap: 8,
+    width: '100%',
+  },
+  storyPostBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  storyPostBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 13,
+  },
+  storyLinkBtn: {
+    width: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   couponCard: {
     borderRadius: 14,
@@ -525,8 +728,14 @@ const styles = StyleSheet.create({
   },
   couponPostText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontWeight: '800',
     fontSize: 13,
+  },
+  couponShareIconBtn: {
+    width: 42,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: {
     textAlign: 'center',

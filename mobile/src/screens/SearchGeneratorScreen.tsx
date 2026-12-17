@@ -24,11 +24,20 @@ import {
   NICHES,
   NicheId,
   Offer,
+  StoreId,
 } from '../services/api';
 import { shareOfferWithPhoto } from '../services/shareOffer';
 import { useTheme } from '../theme';
 
 type PostTargetMode = 'groups' | 'status' | 'both';
+
+const PLATFORM_OPTIONS: Array<{ id: StoreId; label: string; subtitle: string }> = [
+  { id: 'shopee', label: '🧡 Shopee', subtitle: 'API Oficial Shopee Afiliados' },
+  { id: 'lomadee', label: '💜 Lomadee', subtitle: 'Lojas parceiras BR (ao vivo)' },
+  { id: 'mercadolivre', label: '💛 Mercado Livre', subtitle: 'Requer API ML ou Colar Link' },
+  { id: 'amazon', label: '📦 Amazon', subtitle: 'Amazon Associados' },
+  { id: 'aliexpress', label: '❤️ AliExpress', subtitle: 'AliExpress Portals' },
+];
 
 interface SearchGeneratorScreenProps {
   settings: AutomationSettings | null;
@@ -47,6 +56,7 @@ export function SearchGeneratorScreen({
 
   const [query, setQuery] = useState('');
   const [selectedNiches, setSelectedNiches] = useState<NicheId[]>(['todos']);
+  const [selectedStores, setSelectedStores] = useState<StoreId[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -71,6 +81,7 @@ export function SearchGeneratorScreen({
   const [autopilotOpen, setAutopilotOpen] = useState(false);
   const [autoTargetMode, setAutoTargetMode] = useState<PostTargetMode>('both');
   const [autoNiches, setAutoNiches] = useState<NicheId[]>(['todos']);
+  const [autoStores, setAutoStores] = useState<StoreId[]>(['shopee', 'lomadee']);
   const [autoChannelIds, setAutoChannelIds] = useState<string[]>([]);
   const [autoWaIds, setAutoWaIds] = useState<string[]>([]);
   const [autoInterval, setAutoInterval] = useState('30');
@@ -79,15 +90,19 @@ export function SearchGeneratorScreen({
   const [autoLoading, setAutoLoading] = useState(false);
   const [testingAutopilot, setTestingAutopilot] = useState(false);
 
-  async function searchProducts(nichesOverride?: NicheId[]) {
+  async function searchProducts(
+    nichesOverride?: NicheId[],
+    storesOverride?: StoreId[]
+  ) {
     const activeNiches =
       nichesOverride && nichesOverride.length > 0 ? nichesOverride : selectedNiches;
     const effective = activeNiches.length > 0 ? activeNiches : (['todos'] as NicheId[]);
+    const activeStores = storesOverride !== undefined ? storesOverride : selectedStores;
     setLoading(true);
     try {
       const toQuery: NicheId[] = effective.includes('todos') ? ['todos'] : effective;
       const results = await Promise.all(
-        toQuery.map((n) => api.searchOffers(query, [], n))
+        toQuery.map((n) => api.searchOffers(query, activeStores, n))
       );
       const unique = new Map<string, Offer>();
       for (const r of results) {
@@ -95,11 +110,31 @@ export function SearchGeneratorScreen({
           unique.set(o.id, o);
         }
       }
-      setOffers(
-        Array.from(unique.values()).sort(
-          (a, b) => b.discountPercent - a.discountPercent
-        )
-      );
+      // Intercala ofertas de cada plataforma para que Lomadee e Shopee apareçam juntas no topo
+      const byStore = new Map<StoreId, Offer[]>();
+      for (const o of unique.values()) {
+        const list = byStore.get(o.store) || [];
+        list.push(o);
+        byStore.set(o.store, list);
+      }
+      for (const list of byStore.values()) {
+        list.sort((a, b) => b.discountPercent - a.discountPercent);
+      }
+      const interleaved: Offer[] = [];
+      const buckets = Array.from(byStore.values());
+      let idx = 0;
+      let added = true;
+      while (added) {
+        added = false;
+        for (const b of buckets) {
+          if (idx < b.length) {
+            interleaved.push(b[idx]);
+            added = true;
+          }
+        }
+        idx += 1;
+      }
+      setOffers(interleaved);
     } catch (err) {
       Alert.alert(
         'Erro na busca',
@@ -111,8 +146,8 @@ export function SearchGeneratorScreen({
   }
 
   useEffect(() => {
-    searchProducts(selectedNiches);
-  }, [selectedNiches]);
+    searchProducts(selectedNiches, selectedStores);
+  }, [selectedNiches, selectedStores]);
 
   async function openComposer(offer: Offer) {
     setSelectedOffer(offer);
@@ -338,6 +373,13 @@ export function SearchGeneratorScreen({
         ? selectedNiches
         : ['todos']
     );
+    setAutoStores(
+      settings?.autopilotConfig?.stores?.length
+        ? settings.autopilotConfig.stores
+        : selectedStores.length > 0
+        ? selectedStores
+        : ['shopee', 'lomadee']
+    );
     setAutoChannelIds(
       settings?.autopilotConfig?.channelIds?.length
         ? settings.autopilotConfig.channelIds
@@ -368,7 +410,8 @@ export function SearchGeneratorScreen({
         count,
         autoTargetMode,
         autoWaIds,
-        autoChannelIds
+        autoChannelIds,
+        autoStores
       );
       setAutopilotOpen(false);
       onRefreshSettings();
@@ -439,6 +482,15 @@ export function SearchGeneratorScreen({
         onChange={(ids) => {
           setSelectedNiches(ids.length > 0 ? (ids as NicheId[]) : ['todos']);
         }}
+      />
+
+      <SelectDropdown
+        title="🏪 Filtrar por Plataforma (Shopee, Lomadee...)"
+        placeholder="Todas as Plataformas"
+        multiSelect
+        options={PLATFORM_OPTIONS}
+        selectedIds={selectedStores}
+        onChange={(ids) => setSelectedStores(ids as StoreId[])}
       />
 
       {/* CARD PILOTO AUTOMÁTICO ON/OFF (08h às 22h) */}
@@ -914,6 +966,15 @@ export function SearchGeneratorScreen({
                 }))}
                 selectedIds={autoNiches}
                 onChange={(ids) => setAutoNiches(ids as NicheId[])}
+              />
+
+              <SelectDropdown
+                title="🏪 Escolher Plataformas (Shopee, Lomadee...)"
+                placeholder="Todas as plataformas ativas"
+                multiSelect
+                options={PLATFORM_OPTIONS}
+                selectedIds={autoStores}
+                onChange={(ids) => setAutoStores(ids as StoreId[])}
               />
 
               {autoTargetMode === 'groups' || autoTargetMode === 'both' ? (

@@ -3,7 +3,7 @@ import { dbStore, DEFAULT_TEMPLATES, UserRecord } from '../db';
 import { searchOffersAcrossStores } from '../providers';
 import { renderOfferCaption } from './copyGenerator';
 import { dispatchToChannels } from './dispatcher';
-import { NicheId } from '../types';
+import { NicheId, StoreId } from '../types';
 
 /**
  * Verifica se o horário atual em Brasília (America/Sao_Paulo) está entre 08:00 e 21:59.
@@ -85,23 +85,31 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
 
   if (targetChannels.length === 0) return false;
 
+  const chosenStores: StoreId[] =
+    cfg.stores && cfg.stores.length > 0
+      ? cfg.stores
+      : ['shopee', 'lomadee', 'mercadolivre', 'amazon', 'aliexpress'];
+
   const searchRes = await searchOffersAcrossStores(
     '',
-    ['shopee', 'lomadee', 'mercadolivre', 'amazon', 'aliexpress'],
+    chosenStores,
     user.credentials,
     chosenNiche
   );
 
   // Filtra pelo desconto mínimo e evita repetir ofertas recentes
+  // (na Lomadee muitos produtos reais vêm sem preço "de", então permitimos como fallback)
   const candidates = searchRes.offers.filter(
     (o) =>
-      o.discountPercent >= cfg.minDiscount &&
+      (o.discountPercent >= cfg.minDiscount ||
+        (o.store === 'lomadee' && o.discountPercent === 0)) &&
       !user.autopilotPostedIds.includes(o.id)
   );
 
   // Se todas do lote já foram postadas recentemente, permite reciclar a melhor
   const offer =
     candidates[0] ||
+    searchRes.offers.find((o) => !user.autopilotPostedIds.includes(o.id)) ||
     searchRes.offers.find((o) => o.discountPercent >= cfg.minDiscount) ||
     searchRes.offers[0];
 

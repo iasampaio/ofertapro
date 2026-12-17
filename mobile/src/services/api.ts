@@ -113,6 +113,7 @@ export interface AuthUser {
 
 export interface AutopilotConfig {
   niches: NicheId[];
+  stores?: StoreId[];
   intervalMinutes: number;
   minDiscount: number;
   targetMode: 'groups' | 'status' | 'both';
@@ -143,7 +144,7 @@ export interface AutomationSettings {
 }
 
 // URL oficial do servidor na nuvem (Render.com)
-let baseUrl = 'https://ofertapro-api.onrender.com';
+let baseUrl = 'https://ofertapro-api-iwca.onrender.com';
 let authToken: string | null = null;
 
 export function setApiBaseUrl(url: string) {
@@ -383,7 +384,8 @@ export const api = {
     count = 5,
     targetMode: 'groups' | 'status' | 'both' = 'both',
     whatsappAccountIds: string[] = [],
-    channelIds: string[] = []
+    channelIds: string[] = [],
+    stores: StoreId[] = []
   ) =>
     request<{
       scheduledCount: number;
@@ -395,6 +397,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({
         niches,
+        stores,
         intervalMinutes,
         minDiscount,
         count,

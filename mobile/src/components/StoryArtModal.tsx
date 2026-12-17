@@ -1,0 +1,412 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Sharing from 'expo-sharing';
+import { captureRef } from 'react-native-view-shot';
+import { Ionicons } from '@expo/vector-icons';
+import { Offer, StoreCoupon } from '../services/api';
+import { STORE_META, useTheme } from '../theme';
+import {
+  STORY_TEMPLATES,
+  StoryArtCard,
+  StoryCtaMode,
+  StoryTemplateId,
+} from './StoryArtCard';
+
+interface StoryArtModalProps {
+  visible: boolean;
+  offer?: Offer | null;
+  coupon?: StoreCoupon | null;
+  initialTemplate?: StoryTemplateId;
+  onClose: () => void;
+}
+
+export function StoryArtModal({
+  visible,
+  offer,
+  coupon,
+  initialTemplate = 'roxo',
+  onClose,
+}: StoryArtModalProps) {
+  const { colors } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const artRef = useRef<React.ComponentRef<typeof View>>(null);
+
+  const [template, setTemplate] = useState<StoryTemplateId>(initialTemplate);
+  const [ctaMode, setCtaMode] = useState<StoryCtaMode>('whatsapp');
+  const [exporting, setExporting] = useState<'whatsapp' | 'instagram' | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setTemplate(initialTemplate);
+    }
+  }, [visible, initialTemplate]);
+
+  const artWidth = Math.min(285, Math.max(220, screenWidth - 76));
+
+  function buildLink(): string {
+    if (offer) return offer.affiliateUrl;
+    if (coupon) return coupon.affiliateUrl;
+    return '';
+  }
+
+  function buildWhatsAppCaption(): string {
+    if (offer) {
+      const storeLabel = STORE_META[offer.store].label;
+      return [
+        `🔥 *ACHADINHO NA ${storeLabel.toUpperCase()}!*`,
+        offer.title,
+        `💰 Por *R$ ${offer.price.toFixed(2).replace('.', ',')}* (-${offer.discountPercent}% OFF)`,
+        offer.coupon ? `🎟️ Cupom: *${offer.coupon}*` : '',
+        `👉 Garanta aqui: ${offer.affiliateUrl}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+    if (coupon) {
+      const storeLabel = STORE_META[coupon.store].label;
+      return [
+        `🎟️ *CUPOM LIBERADO NA ${storeLabel.toUpperCase()}!*`,
+        coupon.title,
+        `🏷️ Código: *${coupon.code}*`,
+        `👉 Ative aqui: ${coupon.affiliateUrl}`,
+      ].join('\n');
+    }
+    return '';
+  }
+
+  async function captureAndShare(target: 'whatsapp' | 'instagram') {
+    if (!artRef.current) return;
+    setExporting(target);
+
+    try {
+      // Atualiza o rodapé da arte para o canal escolhido antes de capturar
+      setCtaMode(target);
+      await new Promise((resolve) => setTimeout(resolve, 120));
+
+      const uri = await captureRef(artRef as Parameters<typeof captureRef>[0], {
+        format: 'png',
+        quality: 1,
+        result: 'tmpfile',
+      });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        Alert.alert('Indisponível', 'Compartilhamento de imagem não disponível neste dispositivo.');
+        return;
+      }
+
+      if (target === 'instagram') {
+        const link = buildLink();
+        if (link) {
+          await Clipboard.setStringAsync(link);
+        }
+        Alert.alert(
+          'Arte pronta + Link copiado! 📸',
+          'Escolha "Instagram → Stories" agora. Depois toque na figurinha de LINK do Instagram e cole seu link de afiliado!',
+          [
+            {
+              text: 'Abrir Instagram Stories',
+              onPress: async () => {
+                await Sharing.shareAsync(uri, {
+                  mimeType: 'image/png',
+                  UTI: 'public.png',
+                  dialogTitle: 'Postar Arte no Instagram Stories',
+                });
+              },
+            },
+          ]
+        );
+      } else {
+        const caption = buildWhatsAppCaption();
+        if (caption) {
+          await Clipboard.setStringAsync(caption);
+        }
+        Alert.alert(
+          'Arte pronta + Legenda copiada! 🟢',
+          'Escolha "WhatsApp → Meu Status" (ou um Grupo) e toque em Colar na legenda para colocar seu link!',
+          [
+            {
+              text: 'Postar no Status WhatsApp',
+              onPress: async () => {
+                await Sharing.shareAsync(uri, {
+                  mimeType: 'image/png',
+                  UTI: 'public.png',
+                  dialogTitle: 'Postar Arte no Status do WhatsApp',
+                });
+              },
+            },
+          ]
+        );
+      }
+    } catch (err) {
+      Alert.alert(
+        'Erro ao gerar arte',
+        err instanceof Error ? err.message : 'Tente novamente em alguns segundos.'
+      );
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  async function handleCopyLinkOnly() {
+    const link = buildLink();
+    if (!link) return;
+    await Clipboard.setStringAsync(link);
+    Alert.alert('Link copiado! 🔗', 'Agora é só colar na figurinha de Link do Story ou no WhatsApp.');
+  }
+
+  if (!offer && !coupon) return null;
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.header}>
+            <View>
+              <Text style={[styles.title, { color: colors.text }]}>
+                🎨 Arte Pronta para Stories
+              </Text>
+              <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+                Formato 9:16 para Status WhatsApp e Instagram
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.inputBg }]}
+            >
+              <Ionicons name="close" size={20} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollBody}
+          >
+            {/* Seletor de Estilo da Arte */}
+            <View style={styles.templateRow}>
+              {STORY_TEMPLATES.map((t) => {
+                const active = template === t.id;
+                return (
+                  <TouchableOpacity
+                    key={t.id}
+                    activeOpacity={0.8}
+                    onPress={() => setTemplate(t.id)}
+                    style={[
+                      styles.templateChip,
+                      {
+                        backgroundColor: active ? colors.primarySoft : colors.inputBg,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: t.swatch, borderColor: colors.border },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.templateText,
+                        { color: active ? colors.primaryDark : colors.text },
+                      ]}
+                    >
+                      {t.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Preview da Arte 9:16 (capturado como PNG) */}
+            <View style={styles.previewWrap}>
+              <View ref={artRef} collapsable={false}>
+                <StoryArtCard
+                  offer={offer}
+                  coupon={coupon}
+                  template={template}
+                  ctaMode={ctaMode}
+                  width={artWidth}
+                />
+              </View>
+            </View>
+
+            {/* Botões 1 toque para Status WhatsApp e Instagram Stories */}
+            <View style={styles.actionsCol}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={exporting !== null}
+                onPress={() => captureAndShare('whatsapp')}
+                style={[styles.whatsappBtn, { backgroundColor: '#16A34A' }]}
+              >
+                {exporting === 'whatsapp' ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <>
+                    <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
+                    <Text style={styles.actionBtnText}>Postar no Status do WhatsApp</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={exporting !== null}
+                onPress={() => captureAndShare('instagram')}
+                style={[styles.instagramBtn, { backgroundColor: '#C026D3' }]}
+              >
+                {exporting === 'instagram' ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <>
+                    <Ionicons name="logo-instagram" size={18} color="#FFFFFF" />
+                    <Text style={styles.actionBtnText}>Postar no Story do Instagram</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleCopyLinkOnly}
+                style={[
+                  styles.copyLinkBtn,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons name="link-outline" size={16} color={colors.primaryDark} />
+                <Text style={[styles.copyLinkText, { color: colors.primaryDark }]}>
+                  Copiar só o Link (p/ figurinha do Instagram)
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 6, 20, 0.72)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    maxHeight: '94%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    paddingTop: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  title: {
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  subtitle: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrollBody: {
+    paddingBottom: 14,
+  },
+  templateRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginBottom: 12,
+  },
+  templateChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  swatch: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  templateText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  previewWrap: {
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  actionsCol: {
+    gap: 8,
+  },
+  whatsappBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  instagramBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  actionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  copyLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 11,
+    borderWidth: 1,
+  },
+  copyLinkText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+});
