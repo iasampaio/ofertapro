@@ -1,78 +1,78 @@
 import { CopyTemplate, NicheId, Offer, StoreId } from '../types';
 
 const STORE_LABELS: Record<StoreId, string> = {
-  shopee: 'SHOPEE',
-  lomadee: 'LOJA OFICIAL',
-  mercadolivre: 'MERCADO LIVRE',
-  amazon: 'AMAZON',
-  aliexpress: 'ALIEXPRESS',
+  shopee: 'Shopee',
+  lomadee: 'Loja Parceira Lomadee',
+  mercadolivre: 'Mercado Livre',
+  amazon: 'Amazon',
+  aliexpress: 'AliExpress',
 };
 
 const GENERAL_HOOKS = [
-  '🚨 *ALERTA DE PREÇO BAIXO NA {{STORE}}!*',
-  '😱 *OLHA ESSE DESCONTO QUE ACABOU DE CAIR NA {{STORE}}!*',
-  '🔥 *ACHADINHO VIRAL COM {{DISCOUNT}}% OFF!*',
-  '⚡ *CORRE! ESSA OFERTA NA {{STORE}} NÃO VAI DURAR!*',
-  '💥 *BAIXOU MUITO! OPORTUNIDADE DO DIA NA {{STORE}}!*',
-  '👀 *VOCÊ NÃO VAI ACREDITAR NESSE PREÇO NA {{STORE}}!*',
-  '🎯 *PREÇO DE BLACK FRIDAY FORA DE ÉPOCA NA {{STORE}}!*',
-  '💸 *ECONOMIZE AGORA! DESCONTÃO LIBERADO NA {{STORE}}!*',
-  '🏆 *UM DOS MAIS VENDIDOS EM PROMOÇÃO NA {{STORE}}!*',
-  '⏰ *RELÂMPAGO! CAIU {{DISCOUNT}}% AGORA NA {{STORE}}!*',
-  '🤩 *SEGREDO DE ACHADINHO: OLHA QUANTO TÁ NA {{STORE}}!*',
-  '📣 *AVISA TODO MUNDO! PREÇO DESPENCOU NA {{STORE}}!*',
+  '⚡ *Oferta Selecionada — {{STORE}}*',
+  '✨ *Destaque do Dia na {{STORE}}*',
+  '🏷️ *Oportunidade Verificada na {{STORE}}*',
+  '🔥 *Achadinho em Alta na {{STORE}}*',
+  '🎯 *Escolha Recomendada — {{STORE}}*',
+  '💎 *Excelente Custo-Benefício na {{STORE}}*',
+  '📌 *Seleção Especial — {{STORE}}*',
+  '🛍️ *Oferta Exclusiva Disponível na {{STORE}}*',
+];
+
+const DISCOUNT_HOOKS = [
+  '📉 *Queda de Preço: {{DISCOUNT}}% OFF na {{STORE}}*',
+  '⚡ *Oferta Relâmpago — {{DISCOUNT}}% de Desconto na {{STORE}}*',
+  '🏷️ *Baixou {{DISCOUNT}}% Agora na {{STORE}}*',
+  '🔥 *Oportunidade com {{DISCOUNT}}% OFF na {{STORE}}*',
 ];
 
 const NICHE_HOOKS: Partial<Record<NicheId, string[]>> = {
   casa_cozinha: [
-    '🏠 *SUA CASA MERECE ESSE ACHADINHO DA {{STORE}}!*',
-    '🍳 *QUEM AMA COZINHA VAI PIRAR NESSE PREÇO NA {{STORE}}!*',
-    '✨ *PRATICIDADE NO DIA A DIA COM {{DISCOUNT}}% OFF!*',
+    '🏠 *Destaque para Casa & Cozinha — {{STORE}}*',
+    '✨ *Praticidade para o seu Lar na {{STORE}}*',
   ],
   eletronicos: [
-    '🎧 *TECH EM PROMOÇÃO! PREÇO CAIU MUITO NA {{STORE}}!*',
-    '📱 *GADGET DESEJADO COM {{DISCOUNT}}% DE DESCONTO!*',
+    '🎧 *Destaque em Tecnologia — {{STORE}}*',
+    '📱 *Eletrônico em Oferta na {{STORE}}*',
   ],
   moda_beleza: [
-    '💄 *ACHADINHO DE BELEZA QUE TODO MUNDO TÁ USANDO!*',
-    '✨ *SE CUIDE PAGANDO BEM MENOS NA {{STORE}}!*',
+    '💄 *Seleção de Beleza & Cuidados — {{STORE}}*',
+    '✨ *Destaque de Moda & Beleza na {{STORE}}*',
   ],
   pets: [
-    '🐾 *SEU PET VAI AMAR ESSE ACHADINHO NA {{STORE}}!*',
-    '🐶 *MIMO PRO SEU PET COM {{DISCOUNT}}% OFF!*',
+    '🐾 *Oferta Especial para Pets — {{STORE}}*',
+    '✨ *Cuidado & Conforto para seu Pet na {{STORE}}*',
   ],
   fitness_saude: [
-    '💪 *FOCO NO TREINO PAGANDO METADE NA {{STORE}}!*',
-    '🏋️ *OFERTA FITNESS IMPERDÍVEL DE HOJE!*',
+    '💪 *Destaque Fitness & Bem-Estar — {{STORE}}*',
+    '🏋️ *Oferta para sua Rotina de Treino na {{STORE}}*',
   ],
   gamer_info: [
-    '🎮 *UPGRADE NO SETUP COM {{DISCOUNT}}% OFF NA {{STORE}}!*',
-    '🖥️ *ACHADINHO GAMER QUE SUMIU DO ESTOQUE E VOLTOU BARATO!*',
+    '🎮 *Seleção Gamer & Informática — {{STORE}}*',
+    '🖥️ *Upgrade de Setup em Oferta na {{STORE}}*',
   ],
   maternidade_bebe: [
-    '🍼 *MAMÃES, OLHA ESSA ECONOMIA NA {{STORE}}!*',
-    '👶 *ACHADINHO PERFEITO PRO BEBÊ COM {{DISCOUNT}}% OFF!*',
+    '🍼 *Seleção Maternidade & Bebê — {{STORE}}*',
+    '✨ *Cuidado e Economia para o Bebê na {{STORE}}*',
   ],
   ferramentas_auto: [
-    '🛠️ *FERRAMENTA TOP COM PREÇO DE OPORTUNIDADE NA {{STORE}}!*',
-    '🚗 *OFERTA PRA QUEM CURTE PRATICIDADE E ECONOMIA!*',
+    '🛠️ *Destaque em Ferramentas & Auto — {{STORE}}*',
+    '⚙️ *Equipamento em Oferta na {{STORE}}*',
   ],
 };
 
 const CTA_LINES = [
-  '🛒 *Garanta o seu antes que acabe:*',
-  '👇 *Pegue sua oferta aqui:*',
-  '⚡ *Clique para aproveitar agora:*',
-  '🛍️ *Compre direto na loja oficial:*',
-  '🔗 *Acesse o desconto por aqui:*',
-  '🚀 *Corre no link antes que o preço suba:*',
+  '🛒 *Garanta diretamente pelo link oficial:*',
+  '🔗 *Acesse a oferta na loja oficial:*',
+  '👇 *Confira os detalhes e aproveite aqui:*',
+  '🛍️ *Veja a disponibilidade no link abaixo:*',
+  '⚡ *Aproveite enquanto o valor está ativo:*',
 ];
 
 const FOOTERS = [
-  '⚠️ _Preço e estoque podem mudar a qualquer momento._',
-  '⏳ _Oferta por tempo limitado — pode acabar hoje!_',
-  '💡 _Dica: adicione no carrinho para garantir o valor!_',
-  '🔥 _Salve o link antes que volte ao preço normal._',
+  '_Preço e disponibilidade sujeitos à alteração pela loja a qualquer momento._',
+  '_Oferta verificada agora — estoque promocional limitado._',
+  '_Dica: confira o frete e adicione ao carrinho para segurar o valor._',
 ];
 
 function pickRandom<T>(list: T[]): T {
@@ -83,57 +83,102 @@ function formatBRL(value: number): string {
   return value.toFixed(2).replace('.', ',');
 }
 
+function cleanProductTitle(title: string): string {
+  const normalized = title.replace(/\s+/g, ' ').trim();
+  return normalized.length > 120 ? `${normalized.slice(0, 117)}...` : normalized;
+}
+
 export function renderOfferCaption(offer: Offer, _template?: CopyTemplate): string {
-  const storeName = STORE_LABELS[offer.store] || offer.store.toUpperCase();
-  const originalPrice = offer.originalPrice
-    ? formatBRL(offer.originalPrice)
-    : formatBRL(offer.price * 1.35);
+  const storeName = STORE_LABELS[offer.store] || offer.store;
+  const hasDiscount = offer.discountPercent >= 5;
+  const hasOriginalPrice = Boolean(
+    offer.originalPrice && offer.originalPrice > offer.price
+  );
+  const savings = hasOriginalPrice ? offer.originalPrice! - offer.price : 0;
 
   const nichePool = offer.niche ? NICHE_HOOKS[offer.niche] || [] : [];
-  const hookPool = [...GENERAL_HOOKS, ...nichePool];
+  const hookPool = [
+    ...GENERAL_HOOKS,
+    ...nichePool,
+    ...(hasDiscount ? DISCOUNT_HOOKS : []),
+  ];
 
-  const rawHook = pickRandom(hookPool)
+  const header = pickRandom(hookPool)
     .replace(/\{\{STORE\}\}/g, storeName)
     .replace(/\{\{DISCOUNT\}\}/g, String(offer.discountPercent));
 
+  const metaParts: string[] = [];
+  if (offer.rating && offer.rating >= 4) {
+    metaParts.push(`⭐ Avaliação ${offer.rating.toFixed(1)}`);
+  }
+  if (offer.sales && offer.sales >= 50) {
+    metaParts.push(`${offer.sales.toLocaleString('pt-BR')}+ vendidos`);
+  }
+  if (offer.shopName && offer.shopName !== 'Lojas BR') {
+    metaParts.push(offer.shopName);
+  }
+  const socialProofLine = metaParts.length > 0 ? metaParts.join(' • ') : '';
+
+  const priceBlock: string[] = [];
+  if (hasOriginalPrice) {
+    priceBlock.push(`De: ~R$ ${formatBRL(offer.originalPrice!)}~`);
+  }
+  priceBlock.push(
+    `Por: *R$ ${formatBRL(offer.price)}*${
+      hasDiscount ? ` (-${offer.discountPercent}% OFF)` : ''
+    }`
+  );
+  if (savings >= 5) {
+    priceBlock.push(`💰 Economia de *R$ ${formatBRL(savings)}*`);
+  }
+  if (offer.coupon) {
+    priceBlock.push(`🎟️ Cupom: *${offer.coupon.toUpperCase()}*`);
+  }
+
   const cta = pickRandom(CTA_LINES);
   const footer = pickRandom(FOOTERS);
-  const couponLine = offer.coupon ? `🎟️ Cupom: *${offer.coupon}*` : '';
 
-  const lines = [
-    rawHook,
+  const sections = [
+    header,
     '',
-    `📦 ${offer.title}`,
+    `*${cleanProductTitle(offer.title)}*`,
+    socialProofLine,
     '',
-    offer.discountPercent > 0 ? `❌ De: ~R$ ${originalPrice}~` : '',
-    `✅ *Por apenas: R$ ${formatBRL(offer.price)}*${
-      offer.discountPercent > 0 ? ` (-${offer.discountPercent}% OFF!)` : ''
-    }`,
-    couponLine,
+    ...priceBlock,
     '',
     cta,
-    `👉 ${offer.affiliateUrl}`,
+    offer.affiliateUrl,
     '',
     footer,
   ];
 
-  return lines.filter((l, idx) => l !== '' || lines[idx - 1] !== '').join('\n').trim();
+  return sections
+    .filter((line, idx, arr) => {
+      if (line === '' && (idx === 0 || arr[idx - 1] === '')) return false;
+      return true;
+    })
+    .join('\n')
+    .trim();
 }
 
-/** Legenda curta, variada e direta otimizada para Status do WhatsApp */
+/** Legenda curta, elegante e direta otimizada para Status do WhatsApp */
 export function renderStatusCaption(offer: Offer): string {
-  const store = STORE_LABELS[offer.store] || offer.store.toUpperCase();
+  const store = STORE_LABELS[offer.store] || offer.store;
+  const hasDiscount = offer.discountPercent >= 5;
   const statusHooks = [
-    `🔥 CAIU O PREÇO NA ${store}!`,
-    `⚡ ACHADINHO DO DIA NA ${store}!`,
-    `😱 OLHA ESSE PREÇO NA ${store}!`,
-    `🚨 OFERTA RELÂMPAGO ${store}!`,
+    `✨ Destaque ${store}`,
+    `⚡ Oferta Selecionada — ${store}`,
+    `🏷️ Oportunidade na ${store}`,
   ];
-  const coupon = offer.coupon ? `\n🎟️ Cupom: ${offer.coupon}` : '';
-  return [
-    `${pickRandom(statusHooks)} (-${offer.discountPercent}% OFF)`,
-    offer.title,
-    `✅ Apenas R$ ${formatBRL(offer.price)}${coupon}`,
-    `👉 ${offer.affiliateUrl}`,
-  ].join('\n');
+
+  const lines = [
+    `${pickRandom(statusHooks)}${hasDiscount ? ` (-${offer.discountPercent}% OFF)` : ''}`,
+    cleanProductTitle(offer.title),
+    `Por apenas R$ ${formatBRL(offer.price)}${
+      offer.coupon ? ` • Cupom: ${offer.coupon.toUpperCase()}` : ''
+    }`,
+    `🔗 ${offer.affiliateUrl}`,
+  ];
+
+  return lines.join('\n');
 }

@@ -87,25 +87,47 @@ export function StoryArtModal({
   function buildWhatsAppCaption(): string {
     if (activeOffer) {
       const storeLabel = STORE_META[activeOffer.store].label;
+      const hasOld = Boolean(
+        activeOffer.originalPrice && activeOffer.originalPrice > activeOffer.price
+      );
+      const savings = hasOld ? activeOffer.originalPrice! - activeOffer.price : 0;
       return [
-        `🔥 *ACHADINHO NA ${storeLabel.toUpperCase()}!*`,
-        activeOffer.title,
-        `💰 Por *R$ ${activeOffer.price.toFixed(2).replace('.', ',')}*${
-          activeOffer.discountPercent > 0 ? ` (-${activeOffer.discountPercent}% OFF)` : ''
+        `⚡ *Oferta Selecionada — ${storeLabel}*`,
+        '',
+        `*${activeOffer.title}*`,
+        '',
+        hasOld
+          ? `De: ~R$ ${activeOffer.originalPrice!.toFixed(2).replace('.', ',')}~`
+          : '',
+        `Por: *R$ ${activeOffer.price.toFixed(2).replace('.', ',')}*${
+          activeOffer.discountPercent >= 5 ? ` (-${activeOffer.discountPercent}% OFF)` : ''
         }`,
-        showCoupon && activeOffer.coupon ? `🎟️ Cupom: *${activeOffer.coupon}*` : '',
-        `👉 Garanta aqui: ${activeOffer.affiliateUrl}`,
+        savings >= 5
+          ? `💰 Economia de *R$ ${savings.toFixed(2).replace('.', ',')}*`
+          : '',
+        showCoupon && activeOffer.coupon
+          ? `🎟️ Cupom: *${activeOffer.coupon.toUpperCase()}*`
+          : '',
+        '',
+        '🛒 *Acesse diretamente pelo link oficial:*',
+        activeOffer.affiliateUrl,
+        '',
+        '_Preço e estoque sujeitos à alteração pela loja._',
       ]
-        .filter(Boolean)
-        .join('\n');
+        .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+        .join('\n')
+        .trim();
     }
     if (coupon) {
       const storeLabel = STORE_META[coupon.store].label;
       return [
-        `🎟️ *CUPOM LIBERADO NA ${storeLabel.toUpperCase()}!*`,
-        coupon.title,
+        `🎟️ *Cupom Disponível — ${storeLabel}*`,
+        '',
+        `*${coupon.title}*`,
+        coupon.description,
+        '',
         `🏷️ Código: *${coupon.code}*`,
-        `👉 Ative aqui: ${coupon.affiliateUrl}`,
+        `🔗 Ative diretamente na loja oficial:\n${coupon.affiliateUrl}`,
       ].join('\n');
     }
     return '';
