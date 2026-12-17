@@ -1,20 +1,23 @@
+import fs from 'fs';
+import path from 'path';
 import sharp, { OverlayOptions } from 'sharp';
 import { Offer, StoreId } from '../types';
 
+const TEMPLATE_BG_PATH = path.join(__dirname, '..', '..', 'assets', 'flyer-template-bg.jpg');
+
 const STORE_LABELS: Record<StoreId, { label: string; bg: string; fg: string }> = {
-  shopee: { label: 'SHOPEE OFICIAL', bg: '#EA580C', fg: '#FFFFFF' },
-  lomadee: { label: 'LOMADEE OFICIAL', bg: '#7C3AED', fg: '#FFFFFF' },
-  mercadolivre: { label: 'MERCADO LIVRE', bg: '#EAB308', fg: '#1E1B4B' },
-  amazon: { label: 'AMAZON', bg: '#0F172A', fg: '#FACC15' },
+  shopee: { label: 'SHOPEE', bg: '#EA580C', fg: '#FFFFFF' },
+  lomadee: { label: 'LOMADEE', bg: '#7C3AED', fg: '#FFFFFF' },
+  mercadolivre: { label: 'MERCADO LIVRE', bg: '#FACC15', fg: '#1E1B4B' },
+  amazon: { label: 'AMAZON', bg: '#1E293B', fg: '#FACC15' },
   aliexpress: { label: 'ALIEXPRESS', bg: '#DC2626', fg: '#FFFFFF' },
 };
 
-const HEADLINES = [
-  'SUPER OFERTA DO DIA!',
-  'PREÇO DESPENCOU!',
-  'LIQUIDAÇÃO RELÂMPAGO!',
-  'ACHADINHO IMPERDÍVEL!',
-  'QUEIMA DE ESTOQUE!',
+const BOTTOM_PHRASES: Array<[string, string]> = [
+  ['Aproveite esse achadinho', 'com praticidade e economia!'],
+  ['Qualidade e menor preço', 'selecionados para você!'],
+  ['Oferta verificada hoje,', 'corra antes que acabe!'],
+  ['O achadinho que você ama', 'pelo melhor preço do dia!'],
 ];
 
 function escapeXml(str: string): string {
@@ -26,7 +29,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function wrapTitle(title: string, maxCharsPerLine = 19, maxLines = 3): string[] {
+function wrapTitle(title: string, maxCharsPerLine = 17, maxLines = 2): string[] {
   const clean = title.replace(/\s+/g, ' ').trim();
   const words = clean.split(' ');
   const lines: string[] = [];
@@ -52,71 +55,28 @@ function wrapTitle(title: string, maxCharsPerLine = 19, maxLines = 3): string[] 
   return lines.slice(0, maxLines);
 }
 
-function pickHeadline(seed: string): string {
+function pickBottomPhrase(seed: string): [string, string] {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 997;
   }
-  return HEADLINES[hash % HEADLINES.length];
+  return BOTTOM_PHRASES[hash % BOTTOM_PHRASES.length];
 }
 
 function formatBRL(value: number): string {
   return `R$ ${value.toFixed(2).replace('.', ',')}`;
 }
 
-/** Estrela promocional estilo encarte de supermercado (18 pontas) */
-function buildStarburstPoints(
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-  points = 18
-): string {
-  const coords: string[] = [];
-  for (let i = 0; i < points * 2; i += 1) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = (Math.PI * i) / points - Math.PI / 2;
-    const x = (cx + r * Math.cos(angle)).toFixed(1);
-    const y = (cy + r * Math.sin(angle)).toFixed(1);
-    coords.push(`${x},${y}`);
-  }
-  return coords.join(' ');
-}
-
-/** Raios explosivos coloridos radiando do centro (efeito encarte super chamativo) */
-function buildSunburstRays(cx: number, cy: number, radius: number, count = 20): string {
-  const rays: string[] = [];
-  const step = (Math.PI * 2) / count;
-  for (let i = 0; i < count; i += 1) {
-    const a1 = i * step;
-    const a2 = a1 + step * 0.45;
-    const x1 = (cx + radius * Math.cos(a1)).toFixed(1);
-    const y1 = (cy + radius * Math.sin(a1)).toFixed(1);
-    const x2 = (cx + radius * Math.cos(a2)).toFixed(1);
-    const y2 = (cy + radius * Math.sin(a2)).toFixed(1);
-    const color = i % 2 === 0 ? '#FDE047' : '#F0ABFC';
-    rays.push(
-      `<polygon points="${cx},${cy} ${x1},${y1} ${x2},${y2}" fill="${color}" fill-opacity="0.16" />`
-    );
-  }
-  return rays.join('');
-}
-
 /**
- * Gera uma Arte Promocional 1080x1350 ESTILO ENCARTE SUPER CHAMATIVO:
- * - Foto QUADRADA (560x560) preenchida 100% (fit: 'cover', ZERO bordas brancas sobrando!)
- * - Fundo explosivo roxo vibrante + magenta + raios dourados + confetes coloridos
- * - Selo estrelado explosivo "-XX% OFF!" vermelho/amarelo/verde
- * - Selo de avaliação 5 estrelas + selo da loja
- * - Bloco de preço GIGANTE estilo encarte de supermercado ("POR APENAS R$ XX,XX")
- * - Faixa dourada inferior "GARANTA JÁ O SEU!"
+ * Gera a Arte Promocional 1080x1080 fiel ao modelo boutique com flores em aquarela
+ * e pinceladas reais nas cores roxo/lilás/amarelo, foto 100% preenchida (sem espaço branco),
+ * selo % OFF, avaliação em estrelas, 3 checks e bloco de preço em destaque.
  */
 export async function generateOfferStoryArtBuffer(
   offer: Offer,
   rawImageBuffer?: Buffer
 ): Promise<Buffer> {
-  const WIDTH = 1080;
-  const HEIGHT = 1350;
+  const SIZE = 1080;
 
   let productBuffer = rawImageBuffer;
   if (!productBuffer && offer.imageUrl) {
@@ -132,173 +92,42 @@ export async function generateOfferStoryArtBuffer(
   }
 
   const storeMeta = STORE_LABELS[offer.store] || STORE_LABELS.shopee;
-  const headline = pickHeadline(offer.id || offer.title);
-  const titleLines = wrapTitle(offer.title, 19, 3);
+  const titleLines = wrapTitle(offer.title, 16, 2);
   const priceText = formatBRL(offer.price);
   const hasOldPrice = Boolean(offer.originalPrice && offer.originalPrice > offer.price);
   const oldPriceText = hasOldPrice ? formatBRL(offer.originalPrice!) : '';
   const savings = hasOldPrice ? offer.originalPrice! - offer.price : 0;
+  const [bottomLine1, bottomLine2] = pickBottomPhrase(offer.id || offer.title);
 
-  // 3 benefícios coloridos (cada um com bolinha de cor viva diferente!)
-  const highlights: Array<{ text: string; color: string }> = [
+  const highlights: string[] = [
     offer.rating && offer.rating >= 4
-      ? { text: `Nota ${offer.rating.toFixed(1)} estrelas`, color: '#F59E0B' }
-      : { text: `Loja ${storeMeta.label}`, color: '#F59E0B' },
+      ? `Avaliação ${offer.rating.toFixed(1)} estrelas`
+      : `Loja oficial ${storeMeta.label}`,
     offer.sales && offer.sales >= 50
-      ? { text: `+${offer.sales.toLocaleString('pt-BR')} vendidos`, color: '#EC4899' }
+      ? `+${offer.sales.toLocaleString('pt-BR')} vendidos`
       : offer.discountPercent >= 5
-      ? { text: `${offer.discountPercent}% de desconto`, color: '#EC4899' }
-      : { text: 'Destaque do dia', color: '#EC4899' },
+      ? `Desconto de ${offer.discountPercent}% OFF`
+      : 'Oferta verificada hoje',
     offer.coupon
-      ? { text: `Cupom: ${offer.coupon.toUpperCase()}`, color: '#16A34A' }
+      ? `Cupom: ${offer.coupon.toUpperCase()}`
       : savings >= 5
-      ? { text: `Economize ${formatBRL(savings)}`, color: '#16A34A' }
-      : { text: 'Entrega rápida BR', color: '#16A34A' },
+      ? `Economize ${formatBRL(savings)}`
+      : 'Entrega rápida garantida',
   ];
-
-  const sunburst = buildSunburstRays(330, 520, 1450, 20);
-
-  const bgSvg = `
-  <svg width="${WIDTH}" height="${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <radialGradient id="encarteBg" cx="38%" cy="38%" r="78%">
-        <stop offset="0%" stop-color="#D946EF" />
-        <stop offset="45%" stop-color="#7C3AED" />
-        <stop offset="100%" stop-color="#3B0764" />
-      </radialGradient>
-      <linearGradient id="goldBar" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#FEF08A" />
-        <stop offset="50%" stop-color="#FACC15" />
-        <stop offset="100%" stop-color="#F97316" />
-      </linearGradient>
-      <linearGradient id="hotPrice" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FACC15" />
-        <stop offset="55%" stop-color="#F59E0B" />
-        <stop offset="100%" stop-color="#EA580C" />
-      </linearGradient>
-      <linearGradient id="purpleCard" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#6D28D9" />
-        <stop offset="100%" stop-color="#C026D3" />
-      </linearGradient>
-      <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
-        <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1E0538" flood-opacity="0.45" />
-      </filter>
-    </defs>
-
-    <!-- Fundo colorido explosivo com raios de luz -->
-    <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#encarteBg)" />
-    ${sunburst}
-
-    <!-- Confetes e brilhos coloridos estilo encarte -->
-    <circle cx="70" cy="180" r="16" fill="#FDE047" />
-    <circle cx="1015" cy="170" r="18" fill="#4ADE80" />
-    <circle cx="990" cy="840" r="15" fill="#FDE047" />
-    <circle cx="60" cy="860" r="14" fill="#F472B6" />
-    <rect x="960" y="240" width="24" height="10" rx="5" fill="#FACC15" transform="rotate(35 972 245)" />
-    <rect x="85" y="920" width="26" height="10" rx="5" fill="#4ADE80" transform="rotate(-25 98 925)" />
-
-    <!-- FAIXA TOPO GIGANTE ESTILO ENCARTE -->
-    <g transform="rotate(-1.8 540 94)" filter="url(#dropShadow)">
-      <rect x="44" y="34" width="992" height="114" rx="57" fill="url(#goldBar)" stroke="#FFFFFF" stroke-width="7" />
-      <text x="540" y="112" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="58" font-weight="900" fill="#2E1065" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">${escapeXml(headline)}</text>
-    </g>
-
-    <!-- Selo OfertaPro + Loja logo abaixo do topo -->
-    <rect x="255" y="168" width="570" height="48" rx="24" fill="#1E0538" fill-opacity="0.82" stroke="#FDE047" stroke-width="3" />
-    <text x="540" y="201" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="25" font-weight="900" fill="#FFFFFF">OFERTAPRO  •  ${escapeXml(storeMeta.label)}</text>
-
-    <!-- MOLDURA QUADRADA (560x560) DA FOTO DO PRODUTO — SEM ESPAÇO BRANCO SOBRANDO! -->
-    <g filter="url(#dropShadow)">
-      <rect x="42" y="242" width="564" height="564" rx="40" fill="#FFFFFF" stroke="#FDE047" stroke-width="10" />
-    </g>
-
-    <!-- COLUNA DIREITA: Título colorido vibrante em até 3 linhas -->
-    <g transform="rotate(-1.2 835 375)" filter="url(#dropShadow)">
-      <rect x="626" y="244" width="414" height="252" rx="34" fill="url(#purpleCard)" stroke="#FFFFFF" stroke-width="5" />
-      ${titleLines
-        .map((line, idx) => {
-          const baseY =
-            titleLines.length === 1 ? 384 : titleLines.length === 2 ? 350 + idx * 58 : 322 + idx * 54;
-          const color = idx === 1 ? '#FDE047' : '#FFFFFF';
-          return `<text x="833" y="${baseY}" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="900" fill="${color}" stroke="#2E1065" stroke-width="4" paint-order="stroke">${escapeXml(line)}</text>`;
-        })
-        .join('')}
-      <rect x="700" y="472" width="266" height="9" rx="4.5" fill="#FACC15" />
-    </g>
-
-    <!-- COLUNA DIREITA: 3 selos coloridos de benefício (Avaliação, Vendidos, Economia/Cupom) -->
-    ${highlights
-      .map((item, idx) => {
-        const y = 524 + idx * 78;
-        return `
-      <g filter="url(#dropShadow)">
-        <rect x="628" y="${y}" width="412" height="62" rx="31" fill="#FFFFFF" stroke="#FDE047" stroke-width="3" />
-        <circle cx="660" cy="${y + 31}" r="24" fill="${item.color}" />
-        <path d="M 649 ${y + 31} L 657 ${y + 39} L 672 ${y + 23}" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-        <text x="698" y="${y + 41}" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="25" font-weight="900" fill="#1E1B4B">${escapeXml(item.text)}</text>
-      </g>
-    `;
-      })
-      .join('')}
-
-    <!-- Selo de avaliação 5 estrelas douradas na coluna direita -->
-    <g filter="url(#dropShadow)">
-      <rect x="628" y="758" width="412" height="52" rx="26" fill="#2E1065" stroke="#FDE047" stroke-width="3.5" />
-      <text x="834" y="793" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="900" fill="#FDE047">★★★★★  ${offer.rating && offer.rating >= 4 ? `AVALIAÇÃO ${offer.rating.toFixed(1)}` : 'OFERTA VERIFICADA'}</text>
-    </g>
-
-    <!-- BLOCO DE PREÇO GIGANTE ESTILO ENCARTE DE SUPERMERCADO (LARGURA TOTAL!) -->
-    <g transform="rotate(-1.2 540 1005)" filter="url(#dropShadow)">
-      <rect x="44" y="852" width="992" height="294" rx="46" fill="url(#hotPrice)" stroke="#FFFFFF" stroke-width="8" />
-
-      <!-- Lado esquerdo do preço: DE R$ + Economia -->
-      ${
-        hasOldPrice
-          ? `<text x="275" y="948" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="900" fill="#3B0764" text-decoration="line-through">DE ${escapeXml(oldPriceText)}</text>`
-          : `<text x="275" y="950" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" fill="#3B0764">OFERTA ESPECIAL</text>`
-      }
-
-      ${
-        savings >= 5
-          ? `
-        <rect x="76" y="978" width="396" height="72" rx="36" fill="#16A34A" stroke="#FFFFFF" stroke-width="5" />
-        <text x="274" y="1025" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="30" font-weight="900" fill="#FFFFFF">ECONOMIZE ${escapeXml(formatBRL(savings))}!</text>
-      `
-          : `
-        <rect x="76" y="978" width="396" height="72" rx="36" fill="#6D28D9" stroke="#FFFFFF" stroke-width="5" />
-        <text x="274" y="1025" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="30" font-weight="900" fill="#FFFFFF">PREÇO PROMOCIONAL!</text>
-      `
-      }
-
-      <text x="274" y="1098" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="25" font-weight="900" fill="#2E1065">ESTOQUE LIMITADO HOJE</text>
-
-      <!-- Lado direito: POR APENAS + PREÇO GIGANTE -->
-      <rect x="504" y="882" width="504" height="234" rx="36" fill="#3B0764" stroke="#FDE047" stroke-width="5" />
-      <text x="756" y="944" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" font-style="italic" fill="#FDE047">POR APENAS:</text>
-      <text x="756" y="1062" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="${priceText.length > 9 ? 76 : 94}" font-weight="900" fill="#FFFFFF" stroke="#16A34A" stroke-width="6" paint-order="stroke">${escapeXml(priceText)}</text>
-    </g>
-
-    <!-- FAIXA INFERIOR VERDE NEON "GARANTA JÁ O SEU!" -->
-    <g filter="url(#dropShadow)">
-      <rect x="62" y="1178" width="956" height="96" rx="48" fill="#16A34A" stroke="#FDE047" stroke-width="6" />
-      <text x="540" y="1239" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" fill="#FFFFFF">GARANTA JÁ O SEU!  •  LINK NA LEGENDA</text>
-    </g>
-
-    <!-- Rodapé -->
-    <text x="540" y="1318" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="24" font-weight="800" fill="#F3E8FF">OfertaPro  •  Preço sujeito à alteração pela loja</text>
-  </svg>`;
 
   const overlays: OverlayOptions[] = [];
 
+  // 1. Foto do produto na coluna esquerda (546x590 com fit: 'cover' e cantos arredondados — ZERO espaço branco!)
   if (productBuffer) {
     try {
-      // Foto QUADRADA 544x544 com fit: 'cover' e cantos arredondados — ZERO espaço branco sobrando!
+      const photoW = 546;
+      const photoH = 590;
       const roundedMask = Buffer.from(
-        `<svg width="544" height="544" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="544" height="544" rx="32" fill="#FFFFFF"/></svg>`
+        `<svg width="${photoW}" height="${photoH}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${photoW}" height="${photoH}" rx="34" fill="#FFFFFF"/></svg>`
       );
 
-      const fullBleedProduct = await sharp(productBuffer)
-        .resize(544, 544, {
+      const fullBleedPhoto = await sharp(productBuffer)
+        .resize(photoW, photoH, {
           fit: 'cover',
           position: 'centre',
         })
@@ -307,48 +136,137 @@ export async function generateOfferStoryArtBuffer(
         .toBuffer();
 
       overlays.push({
-        input: fullBleedProduct,
-        top: 252,
-        left: 52,
+        input: fullBleedPhoto,
+        top: 230,
+        left: 36,
       });
     } catch (err) {
       console.warn('[StoryArtGenerator] Falha ao processar foto do produto:', err);
     }
   }
 
-  // Selo EXPLOSIVO (Starburst 18 pontas) "-XX% OFF!" vermelho/amarelo estilo encarte de supermercado!
-  if (offer.discountPercent > 0) {
-    const starPoints = buildStarburstPoints(126, 126, 120, 92, 18);
-    const starburstSvg = `
-    <svg width="252" height="252" xmlns="http://www.w3.org/2000/svg">
-      <g transform="rotate(-10 126 126)">
-        <polygon points="${starPoints}" fill="#DC2626" stroke="#FDE047" stroke-width="7" />
-        <text x="126" y="124" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="56" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}%</text>
-        <text x="126" y="166" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="900" fill="#FDE047">OFF!</text>
-      </g>
-    </svg>`;
-    overlays.push({
-      input: Buffer.from(starburstSvg),
-      top: 196,
-      left: 16,
-    });
-  }
+  // 2. Camada SVG com moldura da foto, textos alinhados às pinceladas reais, 3 checks, selo circular % OFF e estrelas
+  const textOverlaySvg = `
+  <svg width="${SIZE}" height="${SIZE}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="txtShadow" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#2E1065" flood-opacity="0.35" />
+      </filter>
+    </defs>
 
-  // Selo da loja colorido no canto superior direito da foto
-  const storeBadgeSvg = `
-  <svg width="240" height="56" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="4" width="232" height="48" rx="24" fill="${storeMeta.bg}" stroke="#FFFFFF" stroke-width="4" />
-    <text x="120" y="36" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="${storeMeta.fg}">${escapeXml(storeMeta.label)}</text>
+    <!-- TOPO: Nome na pincelada roxa superior + subtítulo -->
+    <g transform="rotate(-1.2 490 132)" filter="url(#txtShadow)">
+      <text x="490" y="152" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="68" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="7" paint-order="stroke">OfertaPro</text>
+    </g>
+    <text x="495" y="206" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="28" font-weight="800" font-style="italic" fill="#2E1065">Tudo o que você precisa com o menor preço!</text>
+
+    <!-- Moldura elegante ao redor da foto (sem fundo branco) -->
+    <rect x="36" y="230" width="546" height="590" rx="34" fill="none" stroke="#FFFFFF" stroke-width="8" />
+    <rect x="36" y="230" width="546" height="590" rx="34" fill="none" stroke="#A855F7" stroke-width="3" />
+
+    <!-- Selo da loja no canto superior direito da foto -->
+    <rect x="388" y="246" width="178" height="44" rx="22" fill="${storeMeta.bg}" stroke="#FFFFFF" stroke-width="3.5" />
+    <text x="477" y="276" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="${storeMeta.fg}">${escapeXml(storeMeta.label)}</text>
+
+    <!-- Selo % OFF inclinado no canto superior esquerdo da foto -->
+    ${
+      offer.discountPercent > 0
+        ? `
+      <g transform="rotate(-6 135 270)" filter="url(#txtShadow)">
+        <rect x="46" y="240" width="184" height="58" rx="18" fill="#16A34A" stroke="#FDE047" stroke-width="4" />
+        <text x="138" y="280" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="31" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}% OFF</text>
+      </g>
+    `
+        : ''
+    }
+
+    <!-- COLUNA DIREITA: Título alinhado sobre a pincelada roxa superior direita (inclinada -5°) -->
+    <g transform="rotate(-5 812 316)" filter="url(#txtShadow)">
+      ${
+        titleLines.length === 1
+          ? `<text x="812" y="330" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="40" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="6" paint-order="stroke">${escapeXml(titleLines[0])}</text>`
+          : `
+        <text x="812" y="302" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="6" paint-order="stroke">${escapeXml(titleLines[0])}</text>
+        <text x="812" y="348" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="6" paint-order="stroke">${escapeXml(titleLines[1])}</text>
+      `
+      }
+    </g>
+
+    <!-- COLUNA DIREITA: 3 pílulas com bolinha roxa + check branco (igual à referência!) -->
+    ${highlights
+      .map((item, idx) => {
+        const y = 426 + idx * 58;
+        return `
+      <rect x="614" y="${y}" width="428" height="46" rx="23" fill="#FFFFFF" fill-opacity="0.92" stroke="#E9D5FF" stroke-width="2" />
+      <circle cx="637" cy="${y + 23}" r="20" fill="#7C3AED" />
+      <path d="M 628 ${y + 23} L 635 ${y + 30} L 647 ${y + 16}" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="668" y="${y + 31}" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#1E1B4B">${escapeXml(item)}</text>
+    `;
+      })
+      .join('')}
+
+    <!-- COLUNA DIREITA: Selo circular de destaque (% OFF + Avaliação em estrelas) -->
+    <g filter="url(#txtShadow)">
+      <circle cx="812" cy="664" r="64" fill="#7C3AED" stroke="#FFFFFF" stroke-width="6" />
+      <circle cx="812" cy="664" r="55" fill="none" stroke="#FDE047" stroke-width="3" stroke-dasharray="7 5" />
+      ${
+        offer.discountPercent > 0
+          ? `
+        <text x="812" y="660" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF">-${offer.discountPercent}%</text>
+        <text x="812" y="685" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="900" fill="#FDE047">OFF HOJE</text>
+      `
+          : `
+        <text x="812" y="662" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#FDE047">OFERTA</text>
+        <text x="812" y="686" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">EXCLUSIVA</text>
+      `
+      }
+      <text x="812" y="707" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="16" font-weight="900" fill="#FDE047">${offer.rating && offer.rating >= 4 ? `★ ${offer.rating.toFixed(1)}` : '★★★★★'}</text>
+    </g>
+
+    <!-- COLUNA DIREITA: Preço "Por apenas: R$ XX,XX" sobre a pincelada roxa inferior direita (inclinada -5°) -->
+    <g transform="rotate(-5 816 822)" filter="url(#txtShadow)">
+      ${
+        hasOldPrice
+          ? `<text x="816" y="772" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="23" font-weight="800" fill="#F3E8FF" text-decoration="line-through">De ${escapeXml(oldPriceText)}</text>`
+          : ''
+      }
+      <text x="816" y="806" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="4" paint-order="stroke">Por apenas:</text>
+      <text x="816" y="874" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="${priceText.length > 9 ? 62 : 76}" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="7" paint-order="stroke">${escapeXml(priceText)}</text>
+    </g>
+
+    <!-- FAIXA AMARELA INFERIOR DIREITA: "Garanta já o seu!" -->
+    <g transform="rotate(-1.5 804 1006)">
+      <text x="804" y="1020" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="34" font-weight="900" font-style="italic" fill="#2E1065">Garanta já o seu!</text>
+    </g>
+
+    <!-- PINCELADA ROXA INFERIOR ESQUERDA: Frase de destaque -->
+    <g transform="rotate(-5 280 980)" filter="url(#txtShadow)">
+      <text x="280" y="968" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="900" font-style="italic" fill="#FFFFFF" stroke="#2E1065" stroke-width="4.5" paint-order="stroke">${escapeXml(bottomLine1)}</text>
+      <text x="280" y="1002" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" font-weight="900" font-style="italic" fill="#FDE047" stroke="#2E1065" stroke-width="4.5" paint-order="stroke">${escapeXml(bottomLine2)}</text>
+    </g>
   </svg>`;
+
   overlays.push({
-    input: Buffer.from(storeBadgeSvg),
-    top: 260,
-    left: 356,
+    input: Buffer.from(textOverlaySvg),
+    top: 0,
+    left: 0,
   });
 
-  const finalJpeg = await sharp(Buffer.from(bgSvg))
+  // Usa o fundo artístico real com flores em aquarela e pinceladas texturizadas
+  const baseImage = fs.existsSync(TEMPLATE_BG_PATH)
+    ? sharp(TEMPLATE_BG_PATH).resize(SIZE, SIZE, { fit: 'cover' })
+    : sharp({
+        create: {
+          width: SIZE,
+          height: SIZE,
+          channels: 4,
+          background: { r: 243, g: 232, b: 255, alpha: 1 },
+        },
+      });
+
+  const finalJpeg = await baseImage
     .composite(overlays)
-    .jpeg({ quality: 92 })
+    .jpeg({ quality: 93 })
     .toBuffer();
 
   return finalJpeg;
