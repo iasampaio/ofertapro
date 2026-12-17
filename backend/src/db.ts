@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { v4 as uuid } from 'uuid';
+import { scheduleCloudBackup } from './services/cloudPersistence';
 import {
   AffiliateCredentials,
   AutopilotConfig,
@@ -32,7 +33,24 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 const DB_PATH = path.join(DATA_DIR, 'ofertapro.db');
-const db = new DatabaseSync(DB_PATH);
+const rawDb = new DatabaseSync(DB_PATH);
+
+// Proxy leve: qualquer escrita `.run(...)` no SQLite agenda backup automático para o Neon PostgreSQL
+const db = {
+  exec: (sql: string) => rawDb.exec(sql),
+  prepare: (sql: string) => {
+    const stmt = rawDb.prepare(sql);
+    return {
+      run: (...params: unknown[]) => {
+        const res = stmt.run(...params);
+        scheduleCloudBackup();
+        return res;
+      },
+      get: (...params: unknown[]) => stmt.get(...params),
+      all: (...params: unknown[]) => stmt.all(...params),
+    };
+  },
+};
 
 db.exec(`
   PRAGMA foreign_keys = ON;

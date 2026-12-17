@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { scheduleCloudBackup } from './cloudPersistence';
 
 const SESSIONS_ROOT = path.join(__dirname, '..', '..', 'data', 'wa_sessions');
 if (!fs.existsSync(SESSIONS_ROOT)) {
@@ -89,7 +90,10 @@ export async function requestBaileysPairingCode(
   };
   sessions.set(accountId, entry);
 
-  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('creds.update', async () => {
+    await saveCreds();
+    scheduleCloudBackup();
+  });
 
   // Coleta contatos reais da agenda para o Status do WhatsApp
   sock.ev.on('contacts.upsert', (contacts: Array<{ id?: string }>) => {
@@ -203,7 +207,10 @@ export async function reconnectBaileysSession(
   };
   sessions.set(accountId, entry);
 
-  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('creds.update', async () => {
+    await saveCreds();
+    scheduleCloudBackup();
+  });
 
   // Coleta contatos reais da agenda para o Status do WhatsApp
   sock.ev.on('contacts.upsert', (contacts: Array<{ id?: string }>) => {
