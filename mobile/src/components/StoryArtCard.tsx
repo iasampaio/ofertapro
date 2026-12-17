@@ -12,35 +12,41 @@ export const STORY_TEMPLATES: Array<{
   label: string;
   swatch: string;
 }> = [
-  { id: 'roxo', label: 'Roxo VIP', swatch: '#6D28D9' },
+  { id: 'roxo', label: 'Roxo VIP', swatch: '#7C3AED' },
   { id: 'relampago', label: 'Relâmpago', swatch: '#DC2626' },
   { id: 'clean', label: 'Clean', swatch: '#F3E8FF' },
   { id: 'black', label: 'Black', swatch: '#18181B' },
 ];
 
 export const STORY_HEADLINES = [
-  '🔥 ACHADINHO DO DIA',
-  '⚡ PREÇO DESPENCOU',
-  '🏆 MENOR PREÇO DO MÊS',
-  '🚨 CORRE QUE ACABA',
-  '💸 SUPER DESCONTO',
-  '💜 IMPERDÍVEL HOJE',
-  '🎁 IDEAL P/ PRESENTE',
-  '⭐ MAIS VENDIDO',
+  'Os melhores achadinhos em um só lugar!',
+  'Oferta verificada com preço especial!',
+  'Preço despencou hoje — aproveite!',
+  'Menor preço selecionado para você!',
+  'Qualidade e economia todos os dias!',
+  'Achadinho em alta — corre que acaba!',
 ];
 
 interface TemplatePalette {
   bg: string;
   orbTop: string;
   orbBottom: string;
-  headerBg: string;
-  headerText: string;
+  ribbonBg: string;
+  ribbonText: string;
+  taglineColor: string;
   cardBg: string;
   cardBorder: string;
-  titleColor: string;
-  mutedColor: string;
-  priceBoxBg: string;
-  priceColor: string;
+  titleBannerBg: string;
+  titleBannerText: string;
+  checkCircleBg: string;
+  checkPillBg: string;
+  checkPillBorder: string;
+  checkTextColor: string;
+  priceSplashBg: string;
+  priceSplashBorder: string;
+  priceLabelColor: string;
+  priceValueColor: string;
+  oldPriceColor: string;
   discountBg: string;
   discountText: string;
   ctaBg: string;
@@ -50,53 +56,77 @@ interface TemplatePalette {
 
 const PALETTES: Record<StoryTemplateId, TemplatePalette> = {
   roxo: {
-    bg: '#3B0764',
-    orbTop: '#7C3AED',
-    orbBottom: '#A855F7',
-    headerBg: '#FACC15',
-    headerText: '#1E1B4B',
+    bg: '#F3E8FF',
+    orbTop: '#D8B4FE',
+    orbBottom: '#C084FC',
+    ribbonBg: '#7C3AED',
+    ribbonText: '#FFFFFF',
+    taglineColor: '#4C1D95',
     cardBg: '#FFFFFF',
-    cardBorder: '#E9D5FF',
-    titleColor: '#1E1B4B',
-    mutedColor: '#6B7280',
-    priceBoxBg: '#F3E8FF',
-    priceColor: '#6D28D9',
+    cardBorder: '#D8B4FE',
+    titleBannerBg: '#6D28D9',
+    titleBannerText: '#FFFFFF',
+    checkCircleBg: '#7C3AED',
+    checkPillBg: '#FFFFFF',
+    checkPillBorder: '#E9D5FF',
+    checkTextColor: '#1E1B4B',
+    priceSplashBg: '#6D28D9',
+    priceSplashBorder: '#FACC15',
+    priceLabelColor: '#FACC15',
+    priceValueColor: '#FFFFFF',
+    oldPriceColor: '#E9D5FF',
     discountBg: '#16A34A',
     discountText: '#FFFFFF',
-    ctaBg: '#22C55E',
-    ctaText: '#FFFFFF',
-    footerColor: '#E9D5FF',
+    ctaBg: '#FACC15',
+    ctaText: '#3B0764',
+    footerColor: '#6D28D9',
   },
   relampago: {
-    bg: '#991B1B',
-    orbTop: '#EA580C',
-    orbBottom: '#F59E0B',
-    headerBg: '#FACC15',
-    headerText: '#7F1D1D',
+    bg: '#FEF2F2',
+    orbTop: '#FECACA',
+    orbBottom: '#FED7AA',
+    ribbonBg: '#DC2626',
+    ribbonText: '#FFFFFF',
+    taglineColor: '#991B1B',
     cardBg: '#FFFFFF',
-    cardBorder: '#FED7AA',
-    titleColor: '#1F2937',
-    mutedColor: '#6B7280',
-    priceBoxBg: '#FEF2F2',
-    priceColor: '#DC2626',
+    cardBorder: '#FCA5A5',
+    titleBannerBg: '#B91C1C',
+    titleBannerText: '#FFFFFF',
+    checkCircleBg: '#EA580C',
+    checkPillBg: '#FFFFFF',
+    checkPillBorder: '#FED7AA',
+    checkTextColor: '#1F2937',
+    priceSplashBg: '#DC2626',
+    priceSplashBorder: '#FACC15',
+    priceLabelColor: '#FACC15',
+    priceValueColor: '#FFFFFF',
+    oldPriceColor: '#FEE2E2',
     discountBg: '#EA580C',
     discountText: '#FFFFFF',
     ctaBg: '#FACC15',
     ctaText: '#7F1D1D',
-    footerColor: '#FEE2E2',
+    footerColor: '#991B1B',
   },
   clean: {
     bg: '#FAF5FF',
-    orbTop: '#DDD6FE',
+    orbTop: '#EDE9FE',
     orbBottom: '#E9D5FF',
-    headerBg: '#7C3AED',
-    headerText: '#FFFFFF',
+    ribbonBg: '#5B21B6',
+    ribbonText: '#FFFFFF',
+    taglineColor: '#6D28D9',
     cardBg: '#FFFFFF',
     cardBorder: '#E9D5FF',
-    titleColor: '#1E1B4B',
-    mutedColor: '#6B7280',
-    priceBoxBg: '#F3E8FF',
-    priceColor: '#7C3AED',
+    titleBannerBg: '#7C3AED',
+    titleBannerText: '#FFFFFF',
+    checkCircleBg: '#16A34A',
+    checkPillBg: '#FFFFFF',
+    checkPillBorder: '#E9D5FF',
+    checkTextColor: '#1E1B4B',
+    priceSplashBg: '#FFFFFF',
+    priceSplashBorder: '#7C3AED',
+    priceLabelColor: '#6D28D9',
+    priceValueColor: '#5B21B6',
+    oldPriceColor: '#6B7280',
     discountBg: '#16A34A',
     discountText: '#FFFFFF',
     ctaBg: '#7C3AED',
@@ -106,20 +136,28 @@ const PALETTES: Record<StoryTemplateId, TemplatePalette> = {
   black: {
     bg: '#09090B',
     orbTop: '#581C87',
-    orbBottom: '#14532D',
-    headerBg: '#22C55E',
-    headerText: '#052E16',
+    orbBottom: '#3B0764',
+    ribbonBg: '#7C3AED',
+    ribbonText: '#FFFFFF',
+    taglineColor: '#E9D5FF',
     cardBg: '#18181B',
-    cardBorder: '#3F3F46',
-    titleColor: '#F8FAFC',
-    mutedColor: '#A1A1AA',
-    priceBoxBg: '#27272A',
-    priceColor: '#4ADE80',
-    discountBg: '#A855F7',
-    discountText: '#FFFFFF',
-    ctaBg: '#A855F7',
-    ctaText: '#FFFFFF',
-    footerColor: '#A1A1AA',
+    cardBorder: '#581C87',
+    titleBannerBg: '#6D28D9',
+    titleBannerText: '#FFFFFF',
+    checkCircleBg: '#A855F7',
+    checkPillBg: '#18181B',
+    checkPillBorder: '#3F3F46',
+    checkTextColor: '#F8FAFC',
+    priceSplashBg: '#3B0764',
+    priceSplashBorder: '#A855F7',
+    priceLabelColor: '#FACC15',
+    priceValueColor: '#4ADE80',
+    oldPriceColor: '#A1A1AA',
+    discountBg: '#22C55E',
+    discountText: '#052E16',
+    ctaBg: '#FACC15',
+    ctaText: '#18181B',
+    footerColor: '#C084FC',
   },
 };
 
@@ -143,8 +181,9 @@ interface StoryArtCardProps {
 }
 
 /**
- * Arte vertical 9:16 pronta para WhatsApp Status e Instagram Stories.
- * Usa `collapsable={false}` para captura nítida em PNG no Android e iOS.
+ * Arte vertical 9:16 estilo flyer boutique nas cores do OfertaPro
+ * (Roxo, Lilás, Branco, Amarelo destaque e Verde), pronta para
+ * Status do WhatsApp e Instagram Stories.
  */
 export function StoryArtCard({
   offer,
@@ -159,17 +198,14 @@ export function StoryArtCard({
   const palette = PALETTES[template];
   const height = Math.round((width * 16) / 9);
   const scale = width / 290;
-  const cleanBrand = brandName?.trim();
-  const footerLabel = cleanBrand
-    ? `${cleanBrand} • Preço sujeito a alteração`
-    : 'OfertaPro • Achadinhos & Cupons';
+  const cleanBrand = brandName?.trim() || 'OfertaPro';
 
   if (coupon) {
     const storeInfo = STORE_META[coupon.store];
     const ctaText =
       ctaMode === 'instagram'
-        ? '👆 TOQUE NO LINK DO STORY PARA ATIVAR'
-        : '🔗 COPIE O CÓDIGO E PEÇA O LINK NO PRIVADO';
+        ? 'Garanta já no link do Story! ♥'
+        : 'Garanta já o seu! ♥';
 
     return (
       <View
@@ -180,34 +216,33 @@ export function StoryArtCard({
             width,
             height,
             backgroundColor: palette.bg,
-            padding: Math.round(18 * scale),
+            padding: Math.round(14 * scale),
           },
         ]}
       >
-        <View
-          style={[
-            styles.orbTop,
-            { backgroundColor: palette.orbTop, opacity: template === 'clean' ? 0.5 : 0.38 },
-          ]}
-        />
-        <View
-          style={[
-            styles.orbBottom,
-            { backgroundColor: palette.orbBottom, opacity: template === 'clean' ? 0.45 : 0.3 },
-          ]}
-        />
+        <View style={[styles.orbTop, { backgroundColor: palette.orbTop }]} />
+        <View style={[styles.orbBottom, { backgroundColor: palette.orbBottom }]} />
 
-        <View style={styles.topRow}>
-          <View style={[styles.headerPill, { backgroundColor: palette.headerBg }]}>
-            <Text style={[styles.headerPillText, { color: palette.headerText }]}>
-              🎟️ CUPOM LIBERADO
+        <View style={styles.brandHeader}>
+          <View style={[styles.ribbonPill, { backgroundColor: palette.ribbonBg }]}>
+            <Text
+              style={[
+                styles.ribbonTitle,
+                { color: palette.ribbonText, fontSize: Math.round(17 * scale) },
+              ]}
+              numberOfLines={1}
+            >
+              {cleanBrand}
             </Text>
           </View>
-          <View style={[styles.storePill, { backgroundColor: storeInfo.bg }]}>
-            <Text style={[styles.storePillText, { color: storeInfo.color }]}>
-              {storeInfo.label}
-            </Text>
-          </View>
+          <Text
+            style={[
+              styles.tagline,
+              { color: palette.taglineColor, fontSize: Math.round(10 * scale) },
+            ]}
+          >
+            Cupom verificado e liberado hoje!
+          </Text>
         </View>
 
         <View
@@ -219,11 +254,16 @@ export function StoryArtCard({
             },
           ]}
         >
-          <Ionicons name="pricetag" size={38} color={palette.priceColor} />
-          <Text style={[styles.couponTitle, { color: palette.titleColor }]}>
+          <View style={[styles.storePill, { backgroundColor: storeInfo.bg }]}>
+            <Text style={[styles.storePillText, { color: storeInfo.color }]}>
+              {storeInfo.label}
+            </Text>
+          </View>
+          <Ionicons name="pricetag" size={34} color={palette.ribbonBg} />
+          <Text style={[styles.couponTitle, { color: palette.checkTextColor }]}>
             {coupon.title}
           </Text>
-          <Text style={[styles.couponDesc, { color: palette.mutedColor }]}>
+          <Text style={[styles.couponDesc, { color: palette.taglineColor }]}>
             {coupon.description}
           </Text>
 
@@ -231,24 +271,19 @@ export function StoryArtCard({
             style={[
               styles.couponCodeBox,
               {
-                backgroundColor: palette.priceBoxBg,
-                borderColor: palette.priceColor,
+                backgroundColor: palette.priceSplashBg,
+                borderColor: palette.priceSplashBorder,
               },
             ]}
           >
-            <Text style={[styles.couponCodeLabel, { color: palette.mutedColor }]}>
+            <Text style={[styles.couponCodeLabel, { color: palette.priceLabelColor }]}>
               USE O CÓDIGO:
             </Text>
-            <Text style={[styles.couponCodeValue, { color: palette.priceColor }]}>
+            <Text style={[styles.couponCodeValue, { color: palette.priceValueColor }]}>
               {coupon.code}
             </Text>
           </View>
 
-          {coupon.minSpend ? (
-            <Text style={[styles.couponMeta, { color: palette.mutedColor }]}>
-              📌 {coupon.minSpend}
-            </Text>
-          ) : null}
           <Text style={[styles.couponMeta, { color: palette.discountBg }]}>
             ⏳ {coupon.expiresLabel}
           </Text>
@@ -256,10 +291,22 @@ export function StoryArtCard({
 
         <View style={styles.bottomBlock}>
           <View style={[styles.ctaPill, { backgroundColor: palette.ctaBg }]}>
-            <Text style={[styles.ctaText, { color: palette.ctaText }]}>{ctaText}</Text>
+            <Text
+              style={[
+                styles.ctaText,
+                { color: palette.ctaText, fontSize: Math.round(13 * scale) },
+              ]}
+            >
+              {ctaText}
+            </Text>
           </View>
-          <Text style={[styles.footerBrand, { color: palette.footerColor }]}>
-            {footerLabel}
+          <Text
+            style={[
+              styles.footerBrand,
+              { color: palette.footerColor, fontSize: Math.round(9 * scale) },
+            ]}
+          >
+            Link oficial no Story ou na legenda
           </Text>
         </View>
       </View>
@@ -269,16 +316,40 @@ export function StoryArtCard({
   if (!offer) return null;
 
   const storeInfo = STORE_META[offer.store];
-  const headline = customHeadline || pickHeadline(offer.id || offer.title);
+  const tagline = customHeadline || pickHeadline(offer.id || offer.title);
   const savings =
     offer.originalPrice && offer.originalPrice > offer.price
       ? offer.originalPrice - offer.price
       : 0;
 
+  // 3 itens de checklist com bolinha roxa + ✓ (estilo flyer boutique)
+  const highlights: string[] = [];
+  if (offer.rating && offer.rating >= 4) {
+    highlights.push(`Avaliação ${offer.rating.toFixed(1)}★ nota máxima`);
+  } else {
+    highlights.push(`Loja oficial ${storeInfo.label}`);
+  }
+
+  if (offer.sales && offer.sales >= 50) {
+    highlights.push(`+${offer.sales.toLocaleString('pt-BR')} unidades vendidas`);
+  } else if (offer.discountPercent >= 5) {
+    highlights.push(`Super desconto de ${offer.discountPercent}% OFF`);
+  } else {
+    highlights.push('Oferta verificada hoje');
+  }
+
+  if (showCoupon && offer.coupon) {
+    highlights.push(`Cupom ativo: ${offer.coupon.toUpperCase()}`);
+  } else if (savings >= 5) {
+    highlights.push(`Economize R$ ${savings.toFixed(2).replace('.', ',')} hoje`);
+  } else {
+    highlights.push('Link oficial com entrega rápida');
+  }
+
   const ctaText =
     ctaMode === 'instagram'
-      ? '👆 TOQUE NO LINK AQUI NO STORY'
-      : '🔗 LINK NA LEGENDA • PEÇA NO PRIVADO';
+      ? 'Garanta já no link do Story! ♥'
+      : 'Garanta já o seu! ♥';
 
   return (
     <View
@@ -289,155 +360,177 @@ export function StoryArtCard({
           width,
           height,
           backgroundColor: palette.bg,
-          padding: Math.round(16 * scale),
+          padding: Math.round(12 * scale),
         },
       ]}
     >
-      <View
-        style={[
-          styles.orbTop,
-          { backgroundColor: palette.orbTop, opacity: template === 'clean' ? 0.5 : 0.42 },
-        ]}
-      />
-      <View
-        style={[
-          styles.orbBottom,
-          { backgroundColor: palette.orbBottom, opacity: template === 'clean' ? 0.45 : 0.32 },
-        ]}
-      />
+      <View style={[styles.orbTop, { backgroundColor: palette.orbTop }]} />
+      <View style={[styles.orbBottom, { backgroundColor: palette.orbBottom }]} />
 
-      {/* Topo: Chamada + Loja */}
-      <View style={styles.topRow}>
-        <View style={[styles.headerPill, { backgroundColor: palette.headerBg }]}>
+      {/* Topo estilo faixa pincel roxa (Luenandavariedades -> OfertaPro / @marca) */}
+      <View style={styles.brandHeader}>
+        <View style={[styles.ribbonPill, { backgroundColor: palette.ribbonBg }]}>
           <Text
             style={[
-              styles.headerPillText,
-              { color: palette.headerText, fontSize: Math.round(11 * scale) },
+              styles.ribbonTitle,
+              { color: palette.ribbonText, fontSize: Math.round(16 * scale) },
             ]}
+            numberOfLines={1}
           >
-            {headline}
+            {cleanBrand}
           </Text>
         </View>
-        <View style={[styles.storePill, { backgroundColor: storeInfo.bg }]}>
+        <Text
+          style={[
+            styles.tagline,
+            { color: palette.taglineColor, fontSize: Math.round(9.5 * scale) },
+          ]}
+          numberOfLines={1}
+        >
+          {tagline}
+        </Text>
+      </View>
+
+      {/* Card da foto com selos % OFF, Loja e Estrelas */}
+      <View
+        style={[
+          styles.photoCard,
+          {
+            backgroundColor: '#FFFFFF',
+            borderColor: palette.cardBorder,
+          },
+        ]}
+      >
+        <Image
+          source={{ uri: offer.imageUrl }}
+          style={[styles.productImage, { height: Math.round(158 * scale) }]}
+          resizeMode="contain"
+        />
+
+        {offer.discountPercent > 0 ? (
+          <View style={[styles.discountBadge, { backgroundColor: palette.discountBg }]}>
+            <Text
+              style={[
+                styles.discountBadgeText,
+                { color: palette.discountText, fontSize: Math.round(11 * scale) },
+              ]}
+            >
+              -{offer.discountPercent}% OFF
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={[styles.storeCornerBadge, { backgroundColor: storeInfo.bg }]}>
           <Text
             style={[
               styles.storePillText,
-              { color: storeInfo.color, fontSize: Math.round(10 * scale) },
+              { color: storeInfo.color, fontSize: Math.round(9 * scale) },
             ]}
           >
             {storeInfo.label}
           </Text>
         </View>
+
+        {offer.rating && offer.rating >= 4 ? (
+          <View style={styles.ratingBadge}>
+            <Ionicons name="star" size={10} color="#FACC15" />
+            <Text style={styles.ratingText}>{offer.rating.toFixed(1)}</Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* Card principal com foto do produto */}
-      <View
-        style={[
-          styles.productCard,
-          {
-            backgroundColor: palette.cardBg,
-            borderColor: palette.cardBorder,
-            padding: Math.round(12 * scale),
-          },
-        ]}
-      >
-        <View style={styles.imageWrap}>
-          <Image
-            source={{ uri: offer.imageUrl }}
-            style={[styles.productImage, { height: Math.round(190 * scale) }]}
-            resizeMode="contain"
-          />
-
-          {offer.discountPercent > 0 ? (
-            <View style={[styles.discountBadge, { backgroundColor: palette.discountBg }]}>
-              <Text
-                style={[
-                  styles.discountBadgeText,
-                  { color: palette.discountText, fontSize: Math.round(13 * scale) },
-                ]}
-              >
-                -{offer.discountPercent}% OFF
-              </Text>
-            </View>
-          ) : null}
-
-          {offer.rating ? (
-            <View style={styles.ratingBadge}>
-              <Ionicons name="star" size={11} color="#F59E0B" />
-              <Text style={styles.ratingText}>{offer.rating.toFixed(1)}</Text>
-            </View>
-          ) : null}
-        </View>
-
+      {/* Faixa roxa com título do produto */}
+      <View style={[styles.titleBanner, { backgroundColor: palette.titleBannerBg }]}>
         <Text
           style={[
             styles.productTitle,
-            { color: palette.titleColor, fontSize: Math.round(13 * scale) },
+            { color: palette.titleBannerText, fontSize: Math.round(11.5 * scale) },
           ]}
           numberOfLines={2}
         >
           {offer.title}
         </Text>
-
-        {/* Caixa de preço em destaque */}
-        <View style={[styles.priceBox, { backgroundColor: palette.priceBoxBg }]}>
-          {offer.originalPrice && offer.originalPrice > offer.price ? (
-            <Text
-              style={[
-                styles.oldPrice,
-                { color: palette.mutedColor, fontSize: Math.round(11 * scale) },
-              ]}
-            >
-              De R$ {offer.originalPrice.toFixed(2).replace('.', ',')} por apenas:
-            </Text>
-          ) : (
-            <Text
-              style={[
-                styles.oldPriceLabel,
-                { color: palette.mutedColor, fontSize: Math.round(11 * scale) },
-              ]}
-            >
-              Por apenas:
-            </Text>
-          )}
-
-          <Text
-            style={[
-              styles.newPrice,
-              { color: palette.priceColor, fontSize: Math.round(28 * scale) },
-            ]}
-          >
-            R$ {offer.price.toFixed(2).replace('.', ',')}
-          </Text>
-
-          {savings > 5 ? (
-            <View style={[styles.savingsPill, { backgroundColor: palette.discountBg }]}>
-              <Text style={styles.savingsText}>
-                💸 Economize R$ {savings.toFixed(2).replace('.', ',')}
-              </Text>
-            </View>
-          ) : null}
-
-          {showCoupon && offer.coupon ? (
-            <Text
-              style={[
-                styles.inlineCoupon,
-                { color: palette.priceColor, fontSize: Math.round(11 * scale) },
-              ]}
-            >
-              🎟️ Cupom: {offer.coupon}
-            </Text>
-          ) : null}
-        </View>
       </View>
 
-      {/* Rodapé CTA */}
+      {/* Checklist de 3 benefícios com bolinha roxa + ✓ */}
+      <View style={styles.checklistWrap}>
+        {highlights.map((item, idx) => (
+          <View
+            key={idx}
+            style={[
+              styles.checkPill,
+              {
+                backgroundColor: palette.checkPillBg,
+                borderColor: palette.checkPillBorder,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.checkCircle,
+                { backgroundColor: palette.checkCircleBg },
+              ]}
+            >
+              <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+            </View>
+            <Text
+              style={[
+                styles.checkText,
+                { color: palette.checkTextColor, fontSize: Math.round(10 * scale) },
+              ]}
+              numberOfLines={1}
+            >
+              {item}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Splash de preço "Por apenas: R$ XX,XX" */}
+      <View
+        style={[
+          styles.priceSplash,
+          {
+            backgroundColor: palette.priceSplashBg,
+            borderColor: palette.priceSplashBorder,
+          },
+        ]}
+      >
+        {offer.originalPrice && offer.originalPrice > offer.price ? (
+          <Text
+            style={[
+              styles.oldPrice,
+              { color: palette.oldPriceColor, fontSize: Math.round(9.5 * scale) },
+            ]}
+          >
+            De R$ {offer.originalPrice.toFixed(2).replace('.', ',')}
+          </Text>
+        ) : null}
+        <Text
+          style={[
+            styles.porApenas,
+            { color: palette.priceLabelColor, fontSize: Math.round(11 * scale) },
+          ]}
+        >
+          Por apenas:
+        </Text>
+        <Text
+          style={[
+            styles.newPrice,
+            { color: palette.priceValueColor, fontSize: Math.round(28 * scale) },
+          ]}
+        >
+          R$ {offer.price.toFixed(2).replace('.', ',')}
+        </Text>
+      </View>
+
+      {/* Faixa amarela inferior "Garanta já o seu! ♥" */}
       <View style={styles.bottomBlock}>
         <View style={[styles.ctaPill, { backgroundColor: palette.ctaBg }]}>
           <Text
             style={[
               styles.ctaText,
-              { color: palette.ctaText, fontSize: Math.round(11 * scale) },
+              { color: palette.ctaText, fontSize: Math.round(12.5 * scale) },
             ]}
           >
             {ctaText}
@@ -446,10 +539,10 @@ export function StoryArtCard({
         <Text
           style={[
             styles.footerBrand,
-            { color: palette.footerColor, fontSize: Math.round(10 * scale) },
+            { color: palette.footerColor, fontSize: Math.round(8.5 * scale) },
           ]}
         >
-          {footerLabel}
+          Link na legenda ou Story • Preço sujeito a alteração
         </Text>
       </View>
     </View>
@@ -462,38 +555,76 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'space-between',
     position: 'relative',
+    gap: 5,
   },
   orbTop: {
     position: 'absolute',
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    top: -70,
-    right: -60,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    top: -65,
+    right: -55,
+    opacity: 0.45,
   },
   orbBottom: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    bottom: -85,
-    left: -70,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    bottom: -75,
+    left: -60,
+    opacity: 0.35,
   },
-  topRow: {
-    flexDirection: 'row',
+  brandHeader: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
+    gap: 3,
     zIndex: 2,
   },
-  headerPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+  ribbonPill: {
+    paddingHorizontal: 20,
+    paddingVertical: 4,
     borderRadius: 999,
+    minWidth: '72%',
+    alignItems: 'center',
   },
-  headerPillText: {
+  ribbonTitle: {
     fontWeight: '900',
-    letterSpacing: 0.4,
+    letterSpacing: 0.3,
+  },
+  tagline: {
+    fontWeight: '700',
+    fontStyle: 'italic',
+    textAlign: 'center',
+  },
+  photoCard: {
+    borderRadius: 14,
+    borderWidth: 1.5,
+    padding: 6,
+    position: 'relative',
+    overflow: 'hidden',
+    zIndex: 2,
+  },
+  productImage: {
+    width: '100%',
+  },
+  discountBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  discountBadgeText: {
+    fontWeight: '900',
+  },
+  storeCornerBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   storePill: {
     paddingHorizontal: 9,
@@ -501,135 +632,128 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   storePillText: {
-    fontWeight: '800',
-  },
-  productCard: {
-    borderRadius: 18,
-    borderWidth: 1.5,
-    zIndex: 2,
-    gap: 8,
-  },
-  imageWrap: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    overflow: 'hidden',
-    position: 'relative',
-    padding: 6,
-  },
-  productImage: {
-    width: '100%',
-  },
-  discountBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-  },
-  discountBadgeText: {
     fontWeight: '900',
   },
   ratingBadge: {
     position: 'absolute',
-    bottom: 8,
-    right: 8,
+    bottom: 6,
+    right: 6,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: '#3B0764',
+    borderWidth: 1,
+    borderColor: '#FACC15',
     paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: 999,
   },
   ratingText: {
     color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '900',
+  },
+  titleBanner: {
+    borderRadius: 11,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    zIndex: 2,
   },
   productTitle: {
-    fontWeight: '800',
-    lineHeight: 17,
+    fontWeight: '900',
     textAlign: 'center',
+    lineHeight: 15,
   },
-  priceBox: {
-    borderRadius: 13,
-    paddingVertical: 9,
+  checklistWrap: {
+    gap: 4,
+    zIndex: 2,
+  },
+  checkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  checkCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkText: {
+    flex: 1,
+    fontWeight: '800',
+  },
+  priceSplash: {
+    borderRadius: 16,
+    borderWidth: 2,
+    paddingVertical: 7,
     paddingHorizontal: 10,
     alignItems: 'center',
-    gap: 2,
+    zIndex: 2,
   },
   oldPrice: {
     textDecorationLine: 'line-through',
-    fontWeight: '600',
+    fontWeight: '700',
   },
-  oldPriceLabel: {
-    fontWeight: '600',
+  porApenas: {
+    fontWeight: '900',
+    fontStyle: 'italic',
   },
   newPrice: {
     fontWeight: '900',
-    letterSpacing: -0.5,
-  },
-  savingsPill: {
-    marginTop: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  savingsText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  inlineCoupon: {
-    marginTop: 3,
-    fontWeight: '800',
+    letterSpacing: -0.6,
+    marginTop: -2,
   },
   bottomBlock: {
     alignItems: 'center',
-    gap: 6,
+    gap: 3,
     zIndex: 2,
   },
   ctaPill: {
-    width: '100%',
-    paddingVertical: 10,
+    width: '92%',
+    paddingVertical: 7,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: 999,
     alignItems: 'center',
   },
   ctaText: {
     fontWeight: '900',
+    fontStyle: 'italic',
     textAlign: 'center',
-    letterSpacing: 0.2,
   },
   footerBrand: {
     fontWeight: '700',
     opacity: 0.9,
   },
   couponMainCard: {
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1.5,
-    padding: 18,
+    padding: 16,
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     zIndex: 2,
   },
   couponTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     textAlign: 'center',
   },
   couponDesc: {
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
-    lineHeight: 17,
+    lineHeight: 16,
   },
   couponCodeBox: {
     width: '100%',
     borderRadius: 14,
     borderWidth: 2,
     borderStyle: 'dashed',
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 12,
     alignItems: 'center',
     gap: 3,
@@ -640,7 +764,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   couponCodeValue: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '900',
     letterSpacing: 1.5,
   },
