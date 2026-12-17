@@ -20,6 +20,7 @@ import { OfferCard } from '../components/OfferCard';
 import { ProBanner } from '../components/ProBadge';
 import { SelectDropdown } from '../components/SelectModal';
 import { SkeletonLoader } from '../components/SkeletonLoader';
+import { StoryArtModal } from '../components/StoryArtModal';
 import {
   api,
   AutomationSettings,
@@ -94,10 +95,15 @@ export function SearchGeneratorScreen({
   const [autoLoading, setAutoLoading] = useState(false);
   const [testingAutopilot, setTestingAutopilot] = useState(false);
   const [artsToday, setArtsToday] = useState(0);
+  const [brandName, setBrandName] = useState('');
+  const [storyModalOffer, setStoryModalOffer] = useState<Offer | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
 
   useEffect(() => {
-    loadLocalPrefs().then((p) => setArtsToday(p.artsGeneratedToday));
+    loadLocalPrefs().then((p) => {
+      setArtsToday(p.artsGeneratedToday);
+      setBrandName(p.storyBrandName);
+    });
     const timer = setInterval(() => setNowTick(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
@@ -774,8 +780,10 @@ export function SearchGeneratorScreen({
             <OfferCard
               offer={item}
               showCommission
-              primaryLabel="Escolher Onde Postar 🚀"
+              primaryLabel="Postar com Arte"
               onPrimaryPress={openComposer}
+              secondaryLabel="Arte Story"
+              onSecondaryPress={(o) => setStoryModalOffer(o)}
             />
           )}
           contentContainerStyle={{ paddingBottom: 24 }}
@@ -794,7 +802,10 @@ export function SearchGeneratorScreen({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              ✨ Onde você quer postar?
+              Onde você quer postar?
+            </Text>
+            <Text style={{ fontSize: 11, color: colors.save, fontWeight: '700', marginBottom: 8 }}>
+              ✓ Envia automaticamente com Arte 9:16 pronta (WhatsApp + Instagram)
             </Text>
 
             {/* SELETOR DE DESTINO: GRUPOS / STATUS / AMBOS */}
@@ -1337,6 +1348,17 @@ export function SearchGeneratorScreen({
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      {/* MODAL DE ARTE STORY 9:16 DIRETO NA AUTOMAÇÃO */}
+      <StoryArtModal
+        visible={Boolean(storyModalOffer)}
+        offer={storyModalOffer}
+        isPro={settings?.plan === 'pro'}
+        brandName={brandName}
+        onClose={() => {
+          setStoryModalOffer(null);
+          loadLocalPrefs().then((p) => setArtsToday(p.artsGeneratedToday));
+        }}
+      />
     </View>
   );
 }

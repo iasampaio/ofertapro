@@ -245,7 +245,8 @@ export async function sendBaileysImage(
   phoneNumber: string,
   targetJid: string,
   imageUrl: string,
-  caption: string
+  caption: string,
+  preRenderedBuffer?: Buffer
 ): Promise<{ success: boolean; message: string }> {
   let entry: ActiveSession | null | undefined = sessions.get(accountId);
   if (!entry || !entry.connected) {
@@ -264,20 +265,22 @@ export async function sendBaileysImage(
       ? targetJid
       : `${targetJid.replace(/\D/g, '')}@s.whatsapp.net`;
 
-  // Baixa a foto como Buffer para garantir exibição em todos os CDNs (Shopee, Amazon, ML, AliExpress)
-  let imagePayload: { url: string } | Buffer = { url: imageUrl };
-  try {
-    const imgRes = await fetch(imageUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
-      },
-    });
-    if (imgRes.ok) {
-      imagePayload = Buffer.from(await imgRes.arrayBuffer());
+  // Usa a Arte Story 9:16 já renderizada (pronta p/ WhatsApp e Instagram) ou baixa a foto original como fallback
+  let imagePayload: { url: string } | Buffer = preRenderedBuffer || { url: imageUrl };
+  if (!preRenderedBuffer) {
+    try {
+      const imgRes = await fetch(imageUrl, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
+        },
+      });
+      if (imgRes.ok) {
+        imagePayload = Buffer.from(await imgRes.arrayBuffer());
+      }
+    } catch {
+      // Fallback para URL direta
     }
-  } catch {
-    // Fallback para URL direta
   }
 
   if (jid === 'status@broadcast') {

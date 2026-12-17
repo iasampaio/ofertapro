@@ -1,5 +1,6 @@
 import { DistributionChannel, Offer, WhatsAppAccount } from '../types';
 import { renderStatusCaption } from './copyGenerator';
+import { generateOfferStoryArtBuffer } from './storyArtGenerator';
 import { sendBaileysImage } from './whatsappBaileys';
 
 export interface DispatchResult {
@@ -58,7 +59,8 @@ async function sendViaWhatsAppAccount(
   channel: DistributionChannel,
   account: WhatsAppAccount,
   offer: Offer,
-  caption: string
+  caption: string,
+  storyArtBuffer?: Buffer
 ): Promise<DispatchResult> {
   if (account.provider === 'baileys_native' || (!account.apiUrl && account.provider !== 'cloud_api')) {
     const res = await sendBaileysImage(
@@ -66,7 +68,8 @@ async function sendViaWhatsAppAccount(
       account.phoneNumber,
       channel.targetId,
       offer.imageUrl,
-      caption
+      caption,
+      storyArtBuffer
     );
     return {
       channelId: channel.id,
@@ -184,15 +187,25 @@ async function sendViaWhatsAppAccount(
 export async function sendWhatsAppStatus(
   account: WhatsAppAccount,
   offer: Offer,
-  caption: string
+  caption: string,
+  storyArtBuffer?: Buffer
 ): Promise<DispatchResult> {
   if (account.provider === 'baileys_native' || !account.apiUrl) {
+    let artBuf = storyArtBuffer;
+    if (!artBuf) {
+      try {
+        artBuf = await generateOfferStoryArtBuffer(offer);
+      } catch (err) {
+        console.warn('[Dispatcher] Fallback p/ foto original no Status:', err);
+      }
+    }
     const res = await sendBaileysImage(
       account.id,
       account.phoneNumber,
       'status@broadcast',
       offer.imageUrl,
-      caption
+      caption,
+      artBuf
     );
     return {
       channelId: `status-${account.id}`,
@@ -292,6 +305,14 @@ export async function dispatchToChannels(
     ];
   }
 
+  // Gera a Arte Story 1080x1920 (9:16) uma única vez para todos os Grupos e Status!
+  let storyArtBuffer: Buffer | undefined;
+  try {
+    storyArtBuffer = await generateOfferStoryArtBuffer(offer);
+  } catch (err) {
+    console.warn('[Dispatcher] Falha ao gerar Arte Story, usando foto original:', err);
+  }
+
   return Promise.all(
     enabledChannels.map(async (channel) => {
       try {
@@ -314,11 +335,17 @@ export async function dispatchToChannels(
           }
           // Status usa legenda curta otimizada (dentro do limite de caracteres do WhatsApp Status)
           const statusCaption = renderStatusCaption(offer);
-          return await sendWhatsAppStatus(account, offer, statusCaption);
+          return await sendWhatsAppStatus(account, offer, statusCaption, storyArtBuffer);
         }
 
         if (account) {
-          return await sendViaWhatsAppAccount(channel, account, offer, caption);
+          return await sendViaWhatsAppAccount(
+            channel,
+            account,
+            offer,
+            caption,
+            storyArtBuffer
+          );
         }
 
         return {
