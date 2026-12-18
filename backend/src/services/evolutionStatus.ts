@@ -23,10 +23,11 @@ const PUBLIC_API_BASE_URL = (
   'https://ofertapro-api-iwca.onrender.com'
 ).replace(/\/+$/, '');
 
-const REQUEST_TIMEOUT_MS = 45_000; // Regra 5: timeout de 45 segundos
-const MAX_ATTEMPTS = 2; // Regra 5: até 2 tentativas
-const RETRY_DELAY_MS = 5_000; // Regra 5: pausa de 5 segundos entre tentativas
-const MAX_CONTACTS = 12; // Regra 3: até 12 contatos válidos + próprio número
+const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos
+const MAX_ATTEMPTS = 2; // Até 2 tentativas
+const RETRY_DELAY_MS = 5_000; // Pausa de 5 segundos entre tentativas
+const MAX_CONTACTS = 150; // Até 150 contatos ativos recentes (evita timeout de allContacts: true e aumenta 12x o alcance)
+const FALLBACK_CONTACTS_ON_RETRY = 50; // Se a 1ª tentativa der timeout, reduz para os 50 mais recentes na 2ª tentativa
 
 // Cache temporário em memória para servir a arte 9:16 via URL pública HTTPS (NUNCA Base64)
 interface StoredArt {
@@ -241,8 +242,17 @@ export async function fetchEvolutionStatusJidList(
         ? (payload as any).contacts
         : [];
 
+      // Prioriza contatos mais ativos/recentes (updatedAt mais novo primeiro) e contatos salvos (isSaved)
+      const sortedContacts = [...contacts].sort((a: any, b: any) => {
+        const savedDiff = Number(Boolean(b?.isSaved)) - Number(Boolean(a?.isSaved));
+        if (savedDiff !== 0) return savedDiff;
+        const timeA = a?.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+        const timeB = b?.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        return timeB - timeA;
+      });
+
       let addedExternal = 0;
-      for (const c of contacts) {
+      for (const c of sortedContacts) {
         if (addedExternal >= MAX_CONTACTS) break;
         const candidate = normalizeContactJid(
           c?.remoteJid || c?.id || c?.jid || c?.owner
@@ -342,22 +352,27 @@ export async function sendEvolutionWhatsAppStatus(
     resolved.instanceName
   )}`;
 
-  // Regra 2 & 4: body exato sem allContacts: true
-  const body = {
-    type: 'image',
-    content: publicImageUrl,
-    caption: params.caption,
-    allContacts: false,
-    statusJidList,
-  };
-
   let lastError = 'Falha desconhecida ao enviar Status.';
 
   // Regra 5: Timeout 45s + até 2 tentativas com pausa de 5s
+  // Na tentativa 2, se a 1ª falhou (ex: timeout), reduz para os 50 contatos mais recentes p/ garantir entrega
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    const currentJidList =
+      attempt === 1
+        ? statusJidList
+        : statusJidList.slice(0, FALLBACK_CONTACTS_ON_RETRY + 1);
+
+    const body = {
+      type: 'image',
+      content: publicImageUrl,
+      caption: params.caption,
+      allContacts: false,
+      statusJidList: currentJidList,
+    };
+
     try {
       console.log(
-        `[EvolutionStatus] Tentativa ${attempt}/${MAX_ATTEMPTS} -> ${resolved.instanceName} (${statusJidList.length} JIDs, url=${publicImageUrl})`
+        `[EvolutionStatus] Tentativa ${attempt}/${MAX_ATTEMPTS} -> ${resolved.instanceName} (${currentJidList.length} JIDs, url=${publicImageUrl})`
       );
 
       const res = await fetchWithTimeout(
@@ -376,9 +391,9 @@ export async function sendEvolutionWhatsAppStatus(
       if (res.ok) {
         return {
           success: true,
-          message: `Publicado no Status via Evolution (${resolved.instanceName}, ${statusJidList.length} contatos)!`,
+          message: `Publicado no Status via Evolution (${resolved.instanceName}, ${currentJidList.length} contatos)!`,
           instanceName: resolved.instanceName,
-          contactsCount: statusJidList.length,
+          contactsCount: currentJidList.length,
         };
       }
 
