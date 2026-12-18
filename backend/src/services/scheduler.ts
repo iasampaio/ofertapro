@@ -192,6 +192,10 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
     DEFAULT_TEMPLATES.find((t) => t.id === user.activeTemplateId) || DEFAULT_TEMPLATES[0];
   const caption = renderOfferCaption(offer, template);
 
+  // Grava o horário do ciclo e o offer.id ANTES de disparar:
+  // impede 100% que a mesma oferta seja repetida a cada minuto caso algum canal dê timeout!
+  dbStore.recordAutopilotRun(user.id, offer.id);
+
   const results = await dispatchToChannels(
     targetChannels,
     offer,
@@ -200,10 +204,7 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
   );
 
   const anySuccess = results.some((r) => r.success);
-  // Só marca a rodada como concluída se pelo menos 1 envio deu certo
-  // (se falhou por queda momentânea do WhatsApp, tenta de novo sem perder o ciclo!)
   if (anySuccess) {
-    dbStore.recordAutopilotRun(user.id, offer.id);
     dbStore.incrementUsage(user.id);
   }
 

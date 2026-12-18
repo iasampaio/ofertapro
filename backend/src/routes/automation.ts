@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { dbStore, DEFAULT_TEMPLATES } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
 import { searchOffersAcrossStores } from '../providers';
+import { backupToCloudNow } from '../services/cloudPersistence';
 import { renderOfferCaption, renderStatusCaption } from '../services/copyGenerator';
 import { dispatchToChannels, sendWhatsAppStatus } from '../services/dispatcher';
 import {
@@ -68,7 +69,7 @@ automationRouter.get('/settings', (req: AuthenticatedRequest, res) => {
 });
 
 /** PATCH /api/automation/autopilot/toggle — Ativa ou desativa o Piloto Automático (08h às 22h) */
-automationRouter.patch('/autopilot/toggle', (req: AuthenticatedRequest, res) => {
+automationRouter.patch('/autopilot/toggle', async (req: AuthenticatedRequest, res) => {
   const user = dbStore.getUserById(req.user!.id);
   if (!user) {
     res.status(404).json({ error: 'Usuário não encontrado.' });
@@ -86,6 +87,12 @@ automationRouter.patch('/autopilot/toggle', (req: AuthenticatedRequest, res) => 
   }
 
   dbStore.setAutopilotEnabled(user.id, enabled);
+  if (!enabled) {
+    // Ao pausar, cancela também qualquer post pendente na fila para garantir silêncio imediato
+    dbStore.cancelAllPendingPosts(user.id);
+  }
+  // Persiste imediatamente no Neon PostgreSQL para não reativar caso o Render reinicie
+  await backupToCloudNow().catch(() => {});
   res.json({ ok: true, autopilotEnabled: enabled });
 });
 

@@ -332,12 +332,14 @@ export const dbStore = {
       enabled ? 1 : 0,
       userId
     );
+    scheduleCloudBackup();
   },
 
   saveAutopilotConfig(userId: string, config: AutopilotConfig, enable = true): void {
     db.prepare(
       'UPDATE users SET autopilot_config_json = ?, autopilot_enabled = ? WHERE id = ?'
     ).run(JSON.stringify(config), enable ? 1 : 0, userId);
+    scheduleCloudBackup();
   },
 
   listAutopilotActiveUsers(): UserRecord[] {
@@ -356,6 +358,7 @@ export const dbStore = {
     db.prepare(
       'UPDATE users SET autopilot_last_run = ?, autopilot_posted_ids_json = ? WHERE id = ?'
     ).run(new Date().toISOString(), JSON.stringify(nextIds), userId);
+    scheduleCloudBackup();
   },
 
   canPublishMore(user: UserRecord): boolean {
@@ -561,6 +564,14 @@ export const dbStore = {
 
   deleteScheduledPost(userId: string, postId: string): void {
     db.prepare('DELETE FROM scheduled_posts WHERE id = ? AND user_id = ?').run(postId, userId);
+    scheduleCloudBackup();
+  },
+
+  cancelAllPendingPosts(userId: string): void {
+    db.prepare(
+      `DELETE FROM scheduled_posts WHERE user_id = ? AND status = 'pending'`
+    ).run(userId);
+    scheduleCloudBackup();
   },
 
   listDuePendingPosts(nowIso: string): Array<ScheduledPost & { userId: string }> {
