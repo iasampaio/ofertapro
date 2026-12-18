@@ -23,12 +23,17 @@ const PUBLIC_API_BASE_URL = (
   'https://ofertapro-api-iwca.onrender.com'
 ).replace(/\/+$/, '');
 
-const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos por lote
-const MAX_ATTEMPTS = 2; // Até 2 tentativas por lote
+const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos
+const MAX_ATTEMPTS = 2; // Até 2 tentativas em caso de erro
 const RETRY_DELAY_MS = 5_000; // Pausa de 5 segundos entre tentativas
-const FIRST_BATCH_SIZE = 15; // Lote 1 relâmpago (próprio número + 14 mais recentes) -> aparece no Status em ~5s!
-const BATCH_SIZE = 50; // Lotes seguintes ágeis de 50 contatos (mais rápido e sem risco de timeout)
-const BATCH_PAUSE_MS = 2_000; // Pausa curta de 2s entre lotes em segundo plano
+const SINGLE_CALL_MAX_CONTACTS = 60; // 1 ÚNICA chamada por oferta (ZERO duplicação no Status!)
+
+// Trava anti-duplicação: impede que a mesma conta poste o mesmo Status 2x em menos de 3 min
+const recentStatusDispatches = new Map<string, number>();
+const STATUS_DEDUPE_WINDOW_MS = 3 * 60 * 1000;
+
+// Cursor de rotação por instância para cobrir toda a base ao longo do dia sem duplicar cada oferta
+const instanceRotationCursor = new Map<string, number>();
 
 // Cache temporário em memória para servir a arte 9:16 via URL pública HTTPS (NUNCA Base64)
 interface StoredArt {
@@ -361,10 +366,11 @@ async function sendStatusBatch(
 }
 
 /**
- * Posta imagem no Status do WhatsApp usando Evolution API v2.3.8 para 100% DOS CONTATOS:
+ * Posta imagem no Status do WhatsApp usando Evolution API v2.3.8 em UMA ÚNICA CHAMADA:
+ * - ZERO duplicação: cada oferta gera EXATAMENTE 1 Status (nunca múltiplos lotes da mesma oferta)
  * - "type": "image" e "content" sempre URL pública HTTPS (NUNCA Base64)
- * - NUNCA "allContacts": true (divide todos os contatos válidos em lotes de 100 com pausa de 4s)
- * - Timeout de 45s e até 2 tentativas com pausa de 5s por lote
+ * - "allContacts": false com o próprio número + até 60 contatos ativos (com rotação ao longo do dia)
+ * - Timeout de 45s e até 2 tentativas com pausa de 5s
  */
 export async function sendEvolutionWhatsAppStatus(
   params: SendEvolutionStatusParams
@@ -385,6 +391,20 @@ export async function sendEvolutionWhatsAppStatus(
     };
   }
 
+  // Trava anti-duplicação (mesma instância + mesma legenda em < 3 min)
+  const dedupeKey = `${resolved.instanceName}:${params.caption.slice(0, 80)}`;
+  const lastSentAt = recentStatusDispatches.get(dedupeKey) || 0;
+  if (Date.now() - lastSentAt < STATUS_DEDUPE_WINDOW_MS) {
+    console.log(
+      `[EvolutionStatus] Ignorando duplicação recente para "${resolved.instanceName}".`
+    );
+    return {
+      success: true,
+      message: `Status já publicado recentemente em ${resolved.instanceName} (duplicação evitada).`,
+      instanceName: resolved.instanceName,
+    };
+  }
+
   // Regra 1: URL pública HTTPS obrigatória (NUNCA Base64)
   let publicImageUrl = params.imageUrl?.trim() || '';
   if (params.storyArtBuffer && params.storyArtBuffer.length > 0) {
@@ -398,7 +418,7 @@ export async function sendEvolutionWhatsAppStatus(
     };
   }
 
-  // Busca 100% dos contatos válidos "@s.whatsapp.net" + próprio número da instância
+  // Busca todos os contatos válidos "@s.whatsapp.net" + próprio número da instância
   const allStatusJids = await fetchEvolutionStatusJidList(
     baseUrl,
     apiKey,
@@ -414,69 +434,66 @@ export async function sendEvolutionWhatsAppStatus(
     };
   }
 
+  // Monta 1 ÚNICO pacote (próprio número + 20 mais ativos + 40 da rotação da agenda)
+  // Assim 1 oferta = EXATAMENTE 1 Status (sem duplicar!) e ao longo do dia cobre toda a agenda!
+  const ownJid = allStatusJids[0];
+  const externalJids = allStatusJids.slice(1);
+  const selected = new Set<string>([ownJid]);
+
+  // Sempre inclui os 20 contatos mais recentes/ativos
+  const topActiveCount = Math.min(20, externalJids.length);
+  for (let i = 0; i < topActiveCount; i += 1) {
+    selected.add(externalJids[i]);
+  }
+
+  // Completa até SINGLE_CALL_MAX_CONTACTS rotacionando o restante da agenda entre as postagens
+  const rotatingPool = externalJids.slice(topActiveCount);
+  if (rotatingPool.length > 0 && selected.size < SINGLE_CALL_MAX_CONTACTS) {
+    const cursor = instanceRotationCursor.get(resolved.instanceName) || 0;
+    const needed = SINGLE_CALL_MAX_CONTACTS - selected.size;
+    for (let i = 0; i < Math.min(needed, rotatingPool.length); i += 1) {
+      selected.add(rotatingPool[(cursor + i) % rotatingPool.length]);
+    }
+    instanceRotationCursor.set(
+      resolved.instanceName,
+      (cursor + needed) % rotatingPool.length
+    );
+  }
+
+  const finalJidList = Array.from(selected);
   const endpoint = `${baseUrl}/message/sendStatus/${encodeURIComponent(
     resolved.instanceName
   )}`;
 
-  // Lote 1 relâmpago (15 contatos = ~5s p/ aparecer na hora!) + lotes seguintes de 50 p/ 100% dos contatos
-  const batches: string[][] = [];
-  batches.push(allStatusJids.slice(0, FIRST_BATCH_SIZE));
-  for (let i = FIRST_BATCH_SIZE; i < allStatusJids.length; i += BATCH_SIZE) {
-    batches.push(allStatusJids.slice(i, i + BATCH_SIZE));
-  }
+  // Marca a trava ANTES de enviar para evitar corrida se o usuário clicar 2x
+  recentStatusDispatches.set(dedupeKey, Date.now());
 
-  // Dispara o 1º lote imediatamente (contatos mais ativos + próprio número)
-  const firstRes = await sendStatusBatch(
+  const res = await sendStatusBatch(
     endpoint,
     apiKey,
     resolved.instanceName,
     publicImageUrl,
     params.caption,
-    batches[0],
+    finalJidList,
     1,
-    batches.length
+    1
   );
 
-  if (!firstRes.success) {
+  if (!res.success) {
+    recentStatusDispatches.delete(dedupeKey);
     return {
       success: false,
-      message: firstRes.error || 'Falha ao enviar Status na Evolution API.',
+      message: res.error || 'Falha ao enviar Status na Evolution API.',
       instanceName: resolved.instanceName,
-      contactsCount: allStatusJids.length,
+      contactsCount: finalJidList.length,
     };
-  }
-
-  // Envia os lotes restantes em segundo plano com pausa de 4s para alcançar 100% dos contatos!
-  if (batches.length > 1) {
-    (async () => {
-      let deliveredBatches = 1;
-      for (let idx = 1; idx < batches.length; idx += 1) {
-        await new Promise((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
-        const r = await sendStatusBatch(
-          endpoint,
-          apiKey,
-          resolved.instanceName,
-          publicImageUrl,
-          params.caption,
-          batches[idx],
-          idx + 1,
-          batches.length
-        );
-        if (r.success) deliveredBatches += 1;
-      }
-      console.log(
-        `[EvolutionStatus] Entrega completa para "${resolved.instanceName}": ${deliveredBatches}/${batches.length} lotes (${allStatusJids.length} contatos totais)`
-      );
-    })().catch((err) => {
-      console.warn('[EvolutionStatus] Erro nos lotes em segundo plano:', err);
-    });
   }
 
   return {
     success: true,
-    message: `Publicado no Status para TODOS os ${allStatusJids.length} contatos (${batches.length} lote(s)) via ${resolved.instanceName}!`,
+    message: `Publicado no Status via ${resolved.instanceName} (${finalJidList.length} contatos, sem duplicação)!`,
     instanceName: resolved.instanceName,
-    contactsCount: allStatusJids.length,
+    contactsCount: finalJidList.length,
   };
 }
 
