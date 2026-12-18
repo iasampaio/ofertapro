@@ -35,6 +35,22 @@ async function bootstrap() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
 
+  /** Página pública oficial do OfertaPro (Landing Page + Download do APK) */
+  app.get('/', (_req, res) => {
+    const landingPath = path.join(__dirname, '..', 'public', 'landing.html');
+    const apkUrl =
+      process.env.APK_DOWNLOAD_URL ||
+      'https://expo.dev/accounts/iasampaio/projects/ofertapro/builds';
+    if (fs.existsSync(landingPath)) {
+      const html = fs
+        .readFileSync(landingPath, 'utf-8')
+        .replace(/\{\{APK_DOWNLOAD_URL\}\}/g, apkUrl);
+      res.type('html').send(html);
+      return;
+    }
+    res.redirect('/health');
+  });
+
   app.get('/health', (_req, res) => {
     // Dispara verificação do Piloto Automático sempre que o cron-job.org bater no /health
     processContinuousAutopilot().catch(() => {});

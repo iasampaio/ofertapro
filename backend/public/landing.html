@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OfertaPro — Automação de Ofertas e Artes 9:16 para Afiliados</title>
+  <meta name="description" content="Poste ofertas reais da Shopee, Lomadee e grandes lojas no piloto automático nos seus Grupos e Status do WhatsApp com artes 9:16 prontas." />
+  <meta property="og:title" content="OfertaPro — Piloto Automático para Afiliados" />
+  <meta property="og:description" content="Vitrine de ofertas reais, artes 9:16 prontas para Instagram Stories e Status do WhatsApp, e automação na nuvem." />
+  <meta name="theme-color" content="#0D0A14" />
+  <style>
+    :root {
+      --bg-app: #0D0A14;
+      --bg-surface: #161122;
+      --bg-elevated: #201832;
+      --border-subtle: #2E2445;
+      --border-active: #5B4394;
+      --brand-primary: #7C3AED;
+      --brand-hover: #6D28D9;
+      --brand-accent: #A78BFA;
+      --brand-soft: rgba(139, 92, 246, 0.16);
+      --text-primary: #F5F3FF;
+      --text-secondary: #B8AED0;
+      --text-muted: #82759E;
+      --success-solid: #059669;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-text: #34D399;
+      --pro-gold: #F59E0B;
+      --pro-soft: rgba(217, 119, 6, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(124, 58, 237, 0.22), transparent 45%),
+                  radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.10), transparent 40%),
+                  var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(13, 10, 20, 0.8);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    .brand span { color: var(--brand-primary); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success-soft);
+      color: var(--success-text);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success-text);
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 56px 0 40px;
+    }
+    .badge-pro {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--pro-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: var(--pro-gold);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.8px;
+      max-width: 760px;
+      margin: 0 auto 16px;
+    }
+    h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, #A78BFA 0%, #7C3AED 55%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      max-width: 600px;
+      margin: 0 auto 28px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: linear-gradient(135deg, #9333EA 0%, #6D28D9 100%);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 14px 26px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: transparent;
+      border: 1.5px solid var(--border-active);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+      padding: 13px 22px;
+      border-radius: 14px;
+    }
+    .apk-note {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Features */
+    .section {
+      padding: 28px 0 36px;
+    }
+    .section-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 22px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      color: var(--brand-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      font-size: 15.5px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .card p {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .plan-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .plan-card.featured {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 24px rgba(124, 58, 237, 0.18);
+    }
+    .plan-slot {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .save-badge {
+      background: var(--success-solid);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .plan-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .plan-price {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      margin: 6px 0 4px;
+    }
+    .plan-sub {
+      font-size: 13px;
+      color: var(--brand-accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 26px 0 36px;
+      margin-top: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    footer a {
+      color: var(--brand-accent);
+      text-decoration: none;
+      margin: 0 10px;
+      font-weight: 600;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="/" class="brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+        Oferta<span>Pro</span>
+      </a>
+      <span class="status-pill"><span class="dot"></span> Nuvem Online 24h</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-pro">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Piloto Automático para Afiliados no WhatsApp &amp; Instagram
+      </div>
+      <h1>Transforme ofertas reais em <em>vendas no piloto automático</em></h1>
+      <p>
+        Encontre promoções ao vivo da Shopee e Lomadee, gere artes 9:16 profissionais com sua marca e poste automaticamente nos seus Grupos e Status do WhatsApp.
+      </p>
+      <div class="cta-row">
+        <a href="{{APK_DOWNLOAD_URL}}" class="btn-primary" id="downloadBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Baixar App Android (APK)
+        </a>
+        <a href="#planos" class="btn-outline">Ver Planos PRO</a>
+      </div>
+      <p class="apk-note">Compatível com Android • Atualizações automáticas na nuvem</p>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Tudo o que o afiliado precisa em um só app</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <h3>Vitrine Multi-Loja ao Vivo</h3>
+          <p>Ofertas reais atualizadas da Shopee (Aba Recomendações), Lomadee e grandes lojas com seu link de afiliado.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <h3>Artes 9:16 Prontas</h3>
+          <p>Layout editorial profissional para Instagram Stories e Status do WhatsApp com selo de desconto, economia e seu @.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <h3>Piloto Automático 08h–22h</h3>
+          <p>Dispara ofertas automaticamente nos seus grupos e Status no intervalo que você escolher, priorizando boas comissões.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>Múltiplos WhatsApps &amp; Nichos</h3>
+          <p>Conecte pelo número de celular com código de 8 dígitos e organize grupos por nicho com legendas profissionais.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="planos">
+      <h2 class="section-title">Plano Afiliado PRO</h2>
+      <div class="pricing-grid">
+        <div class="plan-card">
+          <div class="plan-slot"></div>
+          <div class="plan-name">Mensal</div>
+          <div class="plan-price">R$ 29,90</div>
+          <div class="plan-sub" style="color: var(--text-muted);">cobrado por mês</div>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-slot"><span class="save-badge">ECONOMIZE 30%</span></div>
+          <div class="plan-name">Anual</div>
+          <div class="plan-price">R$ 249,90</div>
+          <div class="plan-sub">Equivale a R$ 20,82/mês</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p style="margin-bottom: 10px;">© 2026 OfertaPro • Automação Inteligente para Afiliados</p>
+      <div>
+        <a href="/privacy">Política de Privacidade</a>
+        <a href="/health">Status da API</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
