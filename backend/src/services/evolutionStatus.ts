@@ -107,14 +107,22 @@ export interface EvolutionInstanceInfo {
   ownerJid?: string;
 }
 
+function phoneTail8(raw?: string | null): string {
+  if (!raw) return '';
+  const digits = raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+  return digits.length >= 8 ? digits.slice(-8) : digits;
+}
+
 /**
  * Descobre automaticamente a instância conectada na Evolution API v2.3.8
- * caso o nome da instância não tenha sido informado explicitamente.
+ * casando pelo número de telefone da conta (últimos 8 dígitos) para escolher
+ * exatamente WHATS_COMERCIAL ou WHATS_PESSOAL quando houver múltiplas instâncias.
  */
 export async function resolveEvolutionInstance(
   baseUrl: string,
   apiKey: string,
-  preferredInstanceName?: string
+  preferredInstanceName?: string,
+  ownPhoneNumber?: string
 ): Promise<EvolutionInstanceInfo | null> {
   const cleanPreferred = (preferredInstanceName || DEFAULT_EVOLUTION_INSTANCE).trim();
   if (cleanPreferred) {
@@ -131,31 +139,54 @@ export async function resolveEvolutionInstance(
           'Content-Type': 'application/json',
         },
       },
-      20_000
+      REQUEST_TIMEOUT_MS
     );
 
     if (!res.ok) return null;
     const data = (await res.json()) as unknown;
     const list = Array.isArray(data) ? data : [];
 
-    // Prioriza instância com conexão aberta ("open")
     const mapped = list
       .map((item: any) => {
         const name = item?.name || item?.instance?.instanceName || item?.instanceName;
         const status =
           item?.connectionStatus || item?.instance?.status || item?.status || '';
         const ownerJid = item?.ownerJid || item?.instance?.owner || undefined;
-        return { name, status: String(status).toLowerCase(), ownerJid };
+        const number = item?.number || '';
+        return {
+          name: String(name || ''),
+          status: String(status).toLowerCase(),
+          ownerJid: normalizeContactJid(ownerJid) || undefined,
+          number: String(number || ''),
+        };
       })
       .filter((x) => Boolean(x.name));
 
-    const openInst = mapped.find((x) => x.status === 'open');
-    const chosen = openInst || mapped[0];
+    const openInstances = mapped.filter((x) => x.status === 'open');
+    const pool = openInstances.length > 0 ? openInstances : mapped;
+
+    // Casa exatamente pelo número do WhatsApp (últimos 8 dígitos para ignorar variação do 9º dígito BR)
+    const wantedTail = phoneTail8(ownPhoneNumber);
+    let chosen = wantedTail
+      ? pool.find(
+          (x) =>
+            phoneTail8(x.ownerJid) === wantedTail ||
+            phoneTail8(x.number) === wantedTail
+        )
+      : undefined;
+
+    if (!chosen) {
+      chosen = pool[0];
+    }
     if (!chosen) return null;
+
+    console.log(
+      `[EvolutionStatus] Instância resolvida: "${chosen.name}" (owner=${chosen.ownerJid || chosen.number}, wantedPhone=${ownPhoneNumber || '-'})`
+    );
 
     return {
       instanceName: chosen.name,
-      ownerJid: normalizeContactJid(chosen.ownerJid) || undefined,
+      ownerJid: chosen.ownerJid,
     };
   } catch (err) {
     console.warn('[EvolutionStatus] Falha ao consultar instâncias:', err);
@@ -194,7 +225,7 @@ export async function fetchEvolutionStatusJidList(
         },
         body: JSON.stringify({}),
       },
-      25_000
+      REQUEST_TIMEOUT_MS
     );
 
     if (res.ok) {
@@ -263,7 +294,8 @@ export async function sendEvolutionWhatsAppStatus(
   const resolved = await resolveEvolutionInstance(
     baseUrl,
     apiKey,
-    params.instanceName
+    params.instanceName,
+    params.ownPhoneNumber
   );
   if (!resolved) {
     return {
@@ -285,12 +317,12 @@ export async function sendEvolutionWhatsAppStatus(
     };
   }
 
-  // Regra 3: Busca até 12 contatos válidos + próprio número da instância
+  // Regra 3: Busca até 12 contatos válidos + próprio número da instância (prioriza ownerJid oficial)
   const statusJidList = await fetchEvolutionStatusJidList(
     baseUrl,
     apiKey,
     resolved.instanceName,
-    params.ownPhoneNumber || resolved.ownerJid
+    resolved.ownerJid || params.ownPhoneNumber
   );
 
   if (statusJidList.length === 0) {
