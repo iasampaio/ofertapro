@@ -8,6 +8,7 @@ import {
   getCloudPersistenceStatus,
   restoreFromCloud,
 } from './services/cloudPersistence';
+import { getPublicStoryArt } from './services/evolutionStatus';
 
 const PORT = Number(process.env.PORT) || 3333;
 
@@ -55,6 +56,19 @@ async function bootstrap() {
     res
       .type('html')
       .send('<h1>Política de Privacidade - OfertaPro</h1><p>Contato: suporte@ofertapro.app</p>');
+  });
+
+  /** Serve artes 9:16 geradas em URL pública HTTPS p/ Evolution API v2.3.8 (NUNCA Base64) */
+  app.get('/public/story-art/:file', (req, res) => {
+    const token = String(req.params.file || '').replace(/\.jpg$/i, '');
+    const buffer = getPublicStoryArt(token);
+    if (!buffer) {
+      res.status(404).send('Art not found or expired');
+      return;
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    res.send(buffer);
   });
 
   app.use('/api/auth', authRouter);

@@ -1,0 +1,375 @@
+import crypto from 'crypto';
+
+const DEFAULT_EVOLUTION_URL = (
+  process.env.EVOLUTION_API_URL || 'https://evolution-diva-2.onrender.com'
+).replace(/\/+$/, '');
+
+const DEFAULT_EVOLUTION_APIKEY =
+  process.env.EVOLUTION_API_KEY || 'diva_secreta_2026';
+
+const DEFAULT_EVOLUTION_INSTANCE =
+  process.env.EVOLUTION_INSTANCE_NAME || '';
+
+const PUBLIC_API_BASE_URL = (
+  process.env.PUBLIC_API_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  'https://ofertapro-api-iwca.onrender.com'
+).replace(/\/+$/, '');
+
+const REQUEST_TIMEOUT_MS = 45_000; // Regra 5: timeout de 45 segundos
+const MAX_ATTEMPTS = 2; // Regra 5: até 2 tentativas
+const RETRY_DELAY_MS = 5_000; // Regra 5: pausa de 5 segundos entre tentativas
+const MAX_CONTACTS = 12; // Regra 3: até 12 contatos válidos + próprio número
+
+// Cache temporário em memória para servir a arte 9:16 via URL pública HTTPS (NUNCA Base64)
+interface StoredArt {
+  buffer: Buffer;
+  expiresAt: number;
+}
+const publicArtStore = new Map<string, StoredArt>();
+const ART_TTL_MS = 30 * 60 * 1000; // 30 minutos
+
+function cleanupExpiredArt() {
+  const now = Date.now();
+  for (const [key, entry] of publicArtStore.entries()) {
+    if (entry.expiresAt <= now) {
+      publicArtStore.delete(key);
+    }
+  }
+}
+
+/**
+ * Registra um buffer JPEG temporariamente e devolve uma URL pública HTTPS
+ * servida por GET /public/story-art/:token.jpg (compatível com Evolution API v2.3.8).
+ */
+export function registerPublicStoryArt(buffer: Buffer): string {
+  cleanupExpiredArt();
+  const token = crypto.randomBytes(12).toString('hex');
+  publicArtStore.set(token, {
+    buffer,
+    expiresAt: Date.now() + ART_TTL_MS,
+  });
+  return `${PUBLIC_API_BASE_URL}/public/story-art/${token}.jpg`;
+}
+
+export function getPublicStoryArt(token: string): Buffer | null {
+  cleanupExpiredArt();
+  const entry = publicArtStore.get(token);
+  return entry ? entry.buffer : null;
+}
+
+/**
+ * Normaliza qualquer JID para "DIGITOS@s.whatsapp.net", removendo ":deviceId"
+ * antes do "@" e rejeitando grupos (@g.us), newsletters ou LIDs.
+ */
+export function normalizeContactJid(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.endsWith('@s.whatsapp.net')) return null;
+
+  const [leftPart] = trimmed.split('@');
+  if (!leftPart) return null;
+
+  // Remove ":deviceId" (ex: "5571935009562:12" -> "5571935009562")
+  const cleanUser = leftPart.split(':')[0].replace(/\D/g, '');
+  if (cleanUser.length < 10 || cleanUser.length > 15) return null;
+
+  return `${cleanUser}@s.whatsapp.net`;
+}
+
+export function phoneToWhatsAppJid(phone?: string | null): string | null {
+  if (!phone) return null;
+  let digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.length === 10 || digits.length === 11) {
+    digits = `55${digits}`;
+  }
+  if (digits.length < 10 || digits.length > 15) return null;
+  return `${digits}@s.whatsapp.net`;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface EvolutionInstanceInfo {
+  instanceName: string;
+  ownerJid?: string;
+}
+
+/**
+ * Descobre automaticamente a instância conectada na Evolution API v2.3.8
+ * caso o nome da instância não tenha sido informado explicitamente.
+ */
+export async function resolveEvolutionInstance(
+  baseUrl: string,
+  apiKey: string,
+  preferredInstanceName?: string
+): Promise<EvolutionInstanceInfo | null> {
+  const cleanPreferred = (preferredInstanceName || DEFAULT_EVOLUTION_INSTANCE).trim();
+  if (cleanPreferred) {
+    return { instanceName: cleanPreferred };
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      `${baseUrl}/instance/fetchInstances`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: apiKey,
+          'Content-Type': 'application/json',
+        },
+      },
+      20_000
+    );
+
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown;
+    const list = Array.isArray(data) ? data : [];
+
+    // Prioriza instância com conexão aberta ("open")
+    const mapped = list
+      .map((item: any) => {
+        const name = item?.name || item?.instance?.instanceName || item?.instanceName;
+        const status =
+          item?.connectionStatus || item?.instance?.status || item?.status || '';
+        const ownerJid = item?.ownerJid || item?.instance?.owner || undefined;
+        return { name, status: String(status).toLowerCase(), ownerJid };
+      })
+      .filter((x) => Boolean(x.name));
+
+    const openInst = mapped.find((x) => x.status === 'open');
+    const chosen = openInst || mapped[0];
+    if (!chosen) return null;
+
+    return {
+      instanceName: chosen.name,
+      ownerJid: normalizeContactJid(chosen.ownerJid) || undefined,
+    };
+  } catch (err) {
+    console.warn('[EvolutionStatus] Falha ao consultar instâncias:', err);
+    return null;
+  }
+}
+
+/**
+ * Regra 3: Busca até 12 contatos válidos terminados em "@s.whatsapp.net" via
+ * POST /chat/findContacts/{instanceName} (body: {}), limpando ":deviceId",
+ * e inclui o próprio número da instância.
+ */
+export async function fetchEvolutionStatusJidList(
+  baseUrl: string,
+  apiKey: string,
+  instanceName: string,
+  ownPhoneOrJid?: string
+): Promise<string[]> {
+  const jidSet = new Set<string>();
+
+  // Inclui o próprio número da instância primeiro
+  const ownJid =
+    normalizeContactJid(ownPhoneOrJid) || phoneToWhatsAppJid(ownPhoneOrJid);
+  if (ownJid) {
+    jidSet.add(ownJid);
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      `${baseUrl}/chat/findContacts/${encodeURIComponent(instanceName)}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      },
+      25_000
+    );
+
+    if (res.ok) {
+      const payload = (await res.json()) as unknown;
+      const contacts = Array.isArray(payload)
+        ? payload
+        : Array.isArray((payload as any)?.contacts)
+        ? (payload as any).contacts
+        : [];
+
+      let addedExternal = 0;
+      for (const c of contacts) {
+        if (addedExternal >= MAX_CONTACTS) break;
+        const candidate = normalizeContactJid(
+          c?.remoteJid || c?.id || c?.jid || c?.owner
+        );
+        if (candidate && !jidSet.has(candidate)) {
+          jidSet.add(candidate);
+          addedExternal += 1;
+        }
+      }
+    } else {
+      console.warn(
+        `[EvolutionStatus] findContacts HTTP ${res.status} na instância "${instanceName}"`
+      );
+    }
+  } catch (err) {
+    console.warn('[EvolutionStatus] Erro ao buscar contatos:', err);
+  }
+
+  return Array.from(jidSet);
+}
+
+export interface SendEvolutionStatusParams {
+  imageUrl: string;
+  caption: string;
+  storyArtBuffer?: Buffer;
+  apiUrl?: string;
+  apiKey?: string;
+  instanceName?: string;
+  ownPhoneNumber?: string;
+}
+
+export interface SendEvolutionStatusResult {
+  success: boolean;
+  message: string;
+  instanceName?: string;
+  contactsCount?: number;
+}
+
+/**
+ * Posta imagem no Status do WhatsApp usando Evolution API v2.3.8 seguindo
+ * rigorosamente todas as 5 regras obrigatórias:
+ * 1. "type": "image" e "content" sempre URL pública HTTPS (NUNCA Base64)
+ * 2. NUNCA "allContacts": true ("allContacts": false)
+ * 3. Busca até 12 contatos "@s.whatsapp.net" (sem :deviceId) + próprio número
+ * 4. Endpoint POST /message/sendStatus/{instanceName} com header apikey
+ * 5. Timeout de 45s e até 2 tentativas com pausa de 5s entre elas
+ */
+export async function sendEvolutionWhatsAppStatus(
+  params: SendEvolutionStatusParams
+): Promise<SendEvolutionStatusResult> {
+  const baseUrl = (params.apiUrl || DEFAULT_EVOLUTION_URL).replace(/\/+$/, '');
+  const apiKey = (params.apiKey || DEFAULT_EVOLUTION_APIKEY).trim();
+
+  const resolved = await resolveEvolutionInstance(
+    baseUrl,
+    apiKey,
+    params.instanceName
+  );
+  if (!resolved) {
+    return {
+      success: false,
+      message: 'Nenhuma instância conectada encontrada na Evolution API.',
+    };
+  }
+
+  // Regra 1: URL pública HTTPS obrigatória (NUNCA Base64)
+  let publicImageUrl = params.imageUrl?.trim() || '';
+  if (params.storyArtBuffer && params.storyArtBuffer.length > 0) {
+    publicImageUrl = registerPublicStoryArt(params.storyArtBuffer);
+  }
+  if (!publicImageUrl.startsWith('https://')) {
+    return {
+      success: false,
+      message: 'Imagem do Status precisa ser uma URL pública HTTPS válida.',
+      instanceName: resolved.instanceName,
+    };
+  }
+
+  // Regra 3: Busca até 12 contatos válidos + próprio número da instância
+  const statusJidList = await fetchEvolutionStatusJidList(
+    baseUrl,
+    apiKey,
+    resolved.instanceName,
+    params.ownPhoneNumber || resolved.ownerJid
+  );
+
+  if (statusJidList.length === 0) {
+    return {
+      success: false,
+      message: `Nenhum contato "@s.whatsapp.net" encontrado na instância "${resolved.instanceName}".`,
+      instanceName: resolved.instanceName,
+    };
+  }
+
+  const endpoint = `${baseUrl}/message/sendStatus/${encodeURIComponent(
+    resolved.instanceName
+  )}`;
+
+  // Regra 2 & 4: body exato sem allContacts: true
+  const body = {
+    type: 'image',
+    content: publicImageUrl,
+    caption: params.caption,
+    allContacts: false,
+    statusJidList,
+  };
+
+  let lastError = 'Falha desconhecida ao enviar Status.';
+
+  // Regra 5: Timeout 45s + até 2 tentativas com pausa de 5s
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      console.log(
+        `[EvolutionStatus] Tentativa ${attempt}/${MAX_ATTEMPTS} -> ${resolved.instanceName} (${statusJidList.length} JIDs, url=${publicImageUrl})`
+      );
+
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: apiKey,
+          },
+          body: JSON.stringify(body),
+        },
+        REQUEST_TIMEOUT_MS
+      );
+
+      if (res.ok) {
+        return {
+          success: true,
+          message: `Publicado no Status via Evolution (${resolved.instanceName}, ${statusJidList.length} contatos)!`,
+          instanceName: resolved.instanceName,
+          contactsCount: statusJidList.length,
+        };
+      }
+
+      const errText = await res.text().catch(() => '');
+      lastError = `Evolution HTTP ${res.status}: ${errText.slice(0, 220)}`;
+      console.warn(
+        `[EvolutionStatus] Tentativa ${attempt} falhou: ${lastError}`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Timeout de 45s excedido na Evolution API'
+          : err instanceof Error
+          ? err.message
+          : String(err);
+      lastError = msg;
+      console.warn(`[EvolutionStatus] Tentativa ${attempt} erro: ${msg}`);
+    }
+
+    if (attempt < MAX_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+
+  return {
+    success: false,
+    message: lastError,
+    instanceName: resolved.instanceName,
+    contactsCount: statusJidList.length,
+  };
+}

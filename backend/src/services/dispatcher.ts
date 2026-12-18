@@ -1,5 +1,6 @@
 import { DistributionChannel, Offer, WhatsAppAccount } from '../types';
 import { renderStatusCaption } from './copyGenerator';
+import { sendEvolutionWhatsAppStatus } from './evolutionStatus';
 import { generateOfferStoryArtBuffer } from './storyArtGenerator';
 import { sendBaileysImage } from './whatsappBaileys';
 
@@ -190,15 +191,55 @@ export async function sendWhatsAppStatus(
   caption: string,
   storyArtBuffer?: Buffer
 ): Promise<DispatchResult> {
-  if (account.provider === 'baileys_native' || !account.apiUrl) {
-    let artBuf = storyArtBuffer;
-    if (!artBuf) {
-      try {
-        artBuf = await generateOfferStoryArtBuffer(offer);
-      } catch (err) {
-        console.warn('[Dispatcher] Fallback p/ foto original no Status:', err);
-      }
+  // Garante a Arte 9:16 pronta antes de publicar no Status
+  let artBuf = storyArtBuffer;
+  if (!artBuf) {
+    try {
+      artBuf = await generateOfferStoryArtBuffer(offer);
+    } catch (err) {
+      console.warn('[Dispatcher] Fallback p/ foto original no Status:', err);
     }
+  }
+
+  // 1. Evolution API v2.3.8 (regra oficial: URL pública HTTPS, allContacts: false, até 12 contatos, timeout 45s, 2 tentativas)
+  if (account.provider === 'evolution_webhook') {
+    const evoRes = await sendEvolutionWhatsAppStatus({
+      imageUrl: offer.imageUrl,
+      caption,
+      storyArtBuffer: artBuf,
+      apiUrl: account.apiUrl || undefined,
+      apiKey: account.apiToken || undefined,
+      instanceName: account.instanceName || undefined,
+      ownPhoneNumber: account.phoneNumber,
+    });
+    return {
+      channelId: `status-${account.id}`,
+      channelName: `Status (${account.label})`,
+      success: evoRes.success,
+      message: evoRes.message,
+    };
+  }
+
+  // 2. Para contas Baileys nativas, tenta primeiro via Evolution API v2.3.8 configurada (mais confiável p/ Status)
+  if (account.provider === 'baileys_native' || !account.apiUrl) {
+    const evoRes = await sendEvolutionWhatsAppStatus({
+      imageUrl: offer.imageUrl,
+      caption,
+      storyArtBuffer: artBuf,
+      ownPhoneNumber: account.phoneNumber,
+    });
+    if (evoRes.success) {
+      return {
+        channelId: `status-${account.id}`,
+        channelName: `Status (${account.label})`,
+        success: true,
+        message: evoRes.message,
+      };
+    }
+
+    console.warn(
+      `[Dispatcher] Evolution Status não disponível (${evoRes.message}), tentando Baileys nativo...`
+    );
     const res = await sendBaileysImage(
       account.id,
       account.phoneNumber,
@@ -215,16 +256,8 @@ export async function sendWhatsAppStatus(
     };
   }
 
+  // 3. Z-API / Webhook genérico de Status
   const baseUrl = account.apiUrl.replace(/\/+$/, '');
-  if (!baseUrl) {
-    return {
-      channelId: `status-${account.id}`,
-      channelName: `Status (${account.label})`,
-      success: false,
-      message: `Configure a URL da instância no WhatsApp "${account.label}" para postar no Status na nuvem.`,
-    };
-  }
-
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (account.apiToken) {
     headers['apikey'] = account.apiToken;
@@ -232,28 +265,14 @@ export async function sendWhatsAppStatus(
     headers['Client-Token'] = account.apiToken;
   }
 
-  let endpoint = baseUrl;
-  let payload: Record<string, unknown>;
-
-  if (account.provider === 'evolution_webhook' && account.instanceName) {
-    endpoint = `${baseUrl}/message/sendStatus/${encodeURIComponent(account.instanceName)}`;
-    payload = {
-      type: 'image',
-      content: offer.imageUrl,
-      caption,
-      allContacts: true,
-    };
-  } else {
-    // Z-API / Webhook genérico de Status
-    endpoint = baseUrl.includes('send-image-status')
-      ? baseUrl
-      : `${baseUrl}/send-image-status`;
-    payload = {
-      image: offer.imageUrl,
-      caption,
-      link: offer.affiliateUrl,
-    };
-  }
+  const endpoint = baseUrl.includes('send-image-status')
+    ? baseUrl
+    : `${baseUrl}/send-image-status`;
+  const payload = {
+    image: offer.imageUrl,
+    caption,
+    link: offer.affiliateUrl,
+  };
 
   const res = await fetch(endpoint, {
     method: 'POST',
