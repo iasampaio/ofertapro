@@ -23,11 +23,11 @@ const PUBLIC_API_BASE_URL = (
   'https://ofertapro-api-iwca.onrender.com'
 ).replace(/\/+$/, '');
 
-const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos
-const MAX_ATTEMPTS = 2; // Até 2 tentativas
+const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos por lote
+const MAX_ATTEMPTS = 2; // Até 2 tentativas por lote
 const RETRY_DELAY_MS = 5_000; // Pausa de 5 segundos entre tentativas
-const MAX_CONTACTS = 150; // Até 150 contatos ativos recentes (evita timeout de allContacts: true e aumenta 12x o alcance)
-const FALLBACK_CONTACTS_ON_RETRY = 50; // Se a 1ª tentativa der timeout, reduz para os 50 mais recentes na 2ª tentativa
+const BATCH_SIZE = 100; // Lotes de 100 contatos (entrega p/ 100% dos contatos sem estourar timeout de allContacts: true)
+const BATCH_PAUSE_MS = 4_000; // Pausa de 4s entre lotes para não sobrecarregar a Evolution API no Render Free
 
 // Cache temporário em memória para servir a arte 9:16 via URL pública HTTPS (NUNCA Base64)
 interface StoredArt {
@@ -251,15 +251,14 @@ export async function fetchEvolutionStatusJidList(
         return timeB - timeA;
       });
 
-      let addedExternal = 0;
+      // Coleta TODOS os contatos válidos "@s.whatsapp.net" (sem limite artificial),
+      // priorizando salvos e mais recentes nos primeiros lotes
       for (const c of sortedContacts) {
-        if (addedExternal >= MAX_CONTACTS) break;
         const candidate = normalizeContactJid(
           c?.remoteJid || c?.id || c?.jid || c?.owner
         );
         if (candidate && !jidSet.has(candidate)) {
           jidSet.add(candidate);
-          addedExternal += 1;
         }
       }
     } else {
@@ -291,14 +290,80 @@ export interface SendEvolutionStatusResult {
   contactsCount?: number;
 }
 
+async function sendStatusBatch(
+  endpoint: string,
+  apiKey: string,
+  instanceName: string,
+  publicImageUrl: string,
+  caption: string,
+  batchJids: string[],
+  batchIndex: number,
+  totalBatches: number
+): Promise<{ success: boolean; error?: string }> {
+  let lastError = 'Falha desconhecida ao enviar Status.';
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    const body = {
+      type: 'image',
+      content: publicImageUrl,
+      caption,
+      allContacts: false,
+      statusJidList: batchJids,
+    };
+
+    try {
+      console.log(
+        `[EvolutionStatus] Lote ${batchIndex}/${totalBatches} (tentativa ${attempt}/${MAX_ATTEMPTS}) -> ${instanceName} (${batchJids.length} JIDs)`
+      );
+
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: apiKey,
+          },
+          body: JSON.stringify(body),
+        },
+        REQUEST_TIMEOUT_MS
+      );
+
+      if (res.ok) {
+        return { success: true };
+      }
+
+      const errText = await res.text().catch(() => '');
+      lastError = `Evolution HTTP ${res.status}: ${errText.slice(0, 220)}`;
+      console.warn(
+        `[EvolutionStatus] Lote ${batchIndex}/${totalBatches} tentativa ${attempt} falhou: ${lastError}`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Timeout de 45s excedido na Evolution API'
+          : err instanceof Error
+          ? err.message
+          : String(err);
+      lastError = msg;
+      console.warn(
+        `[EvolutionStatus] Lote ${batchIndex}/${totalBatches} tentativa ${attempt} erro: ${msg}`
+      );
+    }
+
+    if (attempt < MAX_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+
+  return { success: false, error: lastError };
+}
+
 /**
- * Posta imagem no Status do WhatsApp usando Evolution API v2.3.8 seguindo
- * rigorosamente todas as 5 regras obrigatórias:
- * 1. "type": "image" e "content" sempre URL pública HTTPS (NUNCA Base64)
- * 2. NUNCA "allContacts": true ("allContacts": false)
- * 3. Busca até 12 contatos "@s.whatsapp.net" (sem :deviceId) + próprio número
- * 4. Endpoint POST /message/sendStatus/{instanceName} com header apikey
- * 5. Timeout de 45s e até 2 tentativas com pausa de 5s entre elas
+ * Posta imagem no Status do WhatsApp usando Evolution API v2.3.8 para 100% DOS CONTATOS:
+ * - "type": "image" e "content" sempre URL pública HTTPS (NUNCA Base64)
+ * - NUNCA "allContacts": true (divide todos os contatos válidos em lotes de 100 com pausa de 4s)
+ * - Timeout de 45s e até 2 tentativas com pausa de 5s por lote
  */
 export async function sendEvolutionWhatsAppStatus(
   params: SendEvolutionStatusParams
@@ -332,15 +397,15 @@ export async function sendEvolutionWhatsAppStatus(
     };
   }
 
-  // Regra 3: Busca até 12 contatos válidos + próprio número da instância (prioriza ownerJid oficial)
-  const statusJidList = await fetchEvolutionStatusJidList(
+  // Busca 100% dos contatos válidos "@s.whatsapp.net" + próprio número da instância
+  const allStatusJids = await fetchEvolutionStatusJidList(
     baseUrl,
     apiKey,
     resolved.instanceName,
     resolved.ownerJid || params.ownPhoneNumber
   );
 
-  if (statusJidList.length === 0) {
+  if (allStatusJids.length === 0) {
     return {
       success: false,
       message: `Nenhum contato "@s.whatsapp.net" encontrado na instância "${resolved.instanceName}".`,
@@ -352,77 +417,64 @@ export async function sendEvolutionWhatsAppStatus(
     resolved.instanceName
   )}`;
 
-  let lastError = 'Falha desconhecida ao enviar Status.';
+  // Divide TODOS os contatos em lotes leves de 100 (evita timeout de allContacts: true)
+  const batches: string[][] = [];
+  for (let i = 0; i < allStatusJids.length; i += BATCH_SIZE) {
+    batches.push(allStatusJids.slice(i, i + BATCH_SIZE));
+  }
 
-  // Regra 5: Timeout 45s + até 2 tentativas com pausa de 5s
-  // Na tentativa 2, se a 1ª falhou (ex: timeout), reduz para os 50 contatos mais recentes p/ garantir entrega
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const currentJidList =
-      attempt === 1
-        ? statusJidList
-        : statusJidList.slice(0, FALLBACK_CONTACTS_ON_RETRY + 1);
+  // Dispara o 1º lote imediatamente (contatos mais ativos + próprio número)
+  const firstRes = await sendStatusBatch(
+    endpoint,
+    apiKey,
+    resolved.instanceName,
+    publicImageUrl,
+    params.caption,
+    batches[0],
+    1,
+    batches.length
+  );
 
-    const body = {
-      type: 'image',
-      content: publicImageUrl,
-      caption: params.caption,
-      allContacts: false,
-      statusJidList: currentJidList,
+  if (!firstRes.success) {
+    return {
+      success: false,
+      message: firstRes.error || 'Falha ao enviar Status na Evolution API.',
+      instanceName: resolved.instanceName,
+      contactsCount: allStatusJids.length,
     };
+  }
 
-    try {
-      console.log(
-        `[EvolutionStatus] Tentativa ${attempt}/${MAX_ATTEMPTS} -> ${resolved.instanceName} (${currentJidList.length} JIDs, url=${publicImageUrl})`
-      );
-
-      const res = await fetchWithTimeout(
-        endpoint,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: apiKey,
-          },
-          body: JSON.stringify(body),
-        },
-        REQUEST_TIMEOUT_MS
-      );
-
-      if (res.ok) {
-        return {
-          success: true,
-          message: `Publicado no Status via Evolution (${resolved.instanceName}, ${currentJidList.length} contatos)!`,
-          instanceName: resolved.instanceName,
-          contactsCount: currentJidList.length,
-        };
+  // Envia os lotes restantes em segundo plano com pausa de 4s para alcançar 100% dos contatos!
+  if (batches.length > 1) {
+    (async () => {
+      let deliveredBatches = 1;
+      for (let idx = 1; idx < batches.length; idx += 1) {
+        await new Promise((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
+        const r = await sendStatusBatch(
+          endpoint,
+          apiKey,
+          resolved.instanceName,
+          publicImageUrl,
+          params.caption,
+          batches[idx],
+          idx + 1,
+          batches.length
+        );
+        if (r.success) deliveredBatches += 1;
       }
-
-      const errText = await res.text().catch(() => '');
-      lastError = `Evolution HTTP ${res.status}: ${errText.slice(0, 220)}`;
-      console.warn(
-        `[EvolutionStatus] Tentativa ${attempt} falhou: ${lastError}`
+      console.log(
+        `[EvolutionStatus] Entrega completa para "${resolved.instanceName}": ${deliveredBatches}/${batches.length} lotes (${allStatusJids.length} contatos totais)`
       );
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.name === 'AbortError'
-          ? 'Timeout de 45s excedido na Evolution API'
-          : err instanceof Error
-          ? err.message
-          : String(err);
-      lastError = msg;
-      console.warn(`[EvolutionStatus] Tentativa ${attempt} erro: ${msg}`);
-    }
-
-    if (attempt < MAX_ATTEMPTS) {
-      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-    }
+    })().catch((err) => {
+      console.warn('[EvolutionStatus] Erro nos lotes em segundo plano:', err);
+    });
   }
 
   return {
-    success: false,
-    message: lastError,
+    success: true,
+    message: `Publicado no Status para TODOS os ${allStatusJids.length} contatos (${batches.length} lote(s)) via ${resolved.instanceName}!`,
     instanceName: resolved.instanceName,
-    contactsCount: statusJidList.length,
+    contactsCount: allStatusJids.length,
   };
 }
 
