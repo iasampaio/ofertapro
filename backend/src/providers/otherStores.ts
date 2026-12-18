@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { AffiliateCredentials, NicheId, Offer, StoreCoupon, StoreId } from '../types';
 
 const DEMO_OTHER_OFFERS: Offer[] = [
@@ -241,9 +243,163 @@ interface MLSearchItem {
   sold_quantity?: number;
 }
 
-let cachedMlToken: { token: string; expiresAt: number } | null = null;
+interface StoredMlOAuth {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt: number;
+  userId?: number;
+}
+
+const ML_TOKEN_FILE = path.join(__dirname, '..', '..', 'data', 'ml_oauth.json');
+
+export function getMercadoLivreRedirectUri(): string {
+  if (process.env.MERCADOLIVRE_REDIRECT_URI) {
+    return process.env.MERCADOLIVRE_REDIRECT_URI.trim();
+  }
+  const publicBase = (
+    process.env.PUBLIC_API_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    'https://ofertapro-api-iwca.onrender.com'
+  ).replace(/\/+$/, '');
+  return `${publicBase}/api/auth/mercadolivre/callback`;
+}
+
+let cachedMlToken: StoredMlOAuth | null = null;
+
+function loadStoredMlToken(): StoredMlOAuth | null {
+  if (cachedMlToken) return cachedMlToken;
+  try {
+    if (fs.existsSync(ML_TOKEN_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ML_TOKEN_FILE, 'utf-8')) as StoredMlOAuth;
+      if (parsed?.accessToken) {
+        cachedMlToken = parsed;
+        return parsed;
+      }
+    }
+  } catch {
+    // ignora arquivo corrompido
+  }
+  return null;
+}
+
+export function saveMercadoLivreOAuthTokens(tokens: StoredMlOAuth): void {
+  cachedMlToken = tokens;
+  try {
+    const dir = path.dirname(ML_TOKEN_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(ML_TOKEN_FILE, JSON.stringify(tokens, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[MercadoLivreOAuth] Não foi possível gravar ml_oauth.json:', err);
+  }
+}
+
+export async function exchangeMercadoLivreCode(code: string): Promise<StoredMlOAuth> {
+  const clientId = (process.env.MERCADOLIVRE_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.MERCADOLIVRE_CLIENT_SECRET || '').trim();
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      'Configure MERCADOLIVRE_CLIENT_ID e MERCADOLIVRE_CLIENT_SECRET nas variáveis de ambiente do Render.'
+    );
+  }
+
+  const body = new URLSearchParams({
+    grant_type: 'authorization_code',
+    client_id: clientId,
+    client_secret: clientSecret,
+    code: code.trim(),
+    redirect_uri: getMercadoLivreRedirectUri(),
+  });
+
+  const res = await fetch('https://api.mercadolibre.com/oauth/token', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: body.toString(),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Mercado Livre OAuth HTTP ${res.status}: ${errText.slice(0, 220)}`);
+  }
+
+  const data = (await res.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user_id?: number;
+  };
+
+  const stored: StoredMlOAuth = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + ((data.expires_in || 21600) - 300) * 1000,
+    userId: data.user_id,
+  };
+  saveMercadoLivreOAuthTokens(stored);
+  return stored;
+}
+
+async function refreshMercadoLivreToken(refreshToken: string): Promise<StoredMlOAuth | null> {
+  const clientId = (process.env.MERCADOLIVRE_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.MERCADOLIVRE_CLIENT_SECRET || '').trim();
+  if (!clientId || !clientSecret) return null;
+
+  const body = new URLSearchParams({
+    grant_type: 'refresh_token',
+    client_id: clientId,
+    client_secret: clientSecret,
+    refresh_token: refreshToken,
+  });
+
+  const res = await fetch('https://api.mercadolibre.com/oauth/token', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: body.toString(),
+  });
+
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user_id?: number;
+  };
+
+  const stored: StoredMlOAuth = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || refreshToken,
+    expiresAt: Date.now() + ((data.expires_in || 21600) - 300) * 1000,
+    userId: data.user_id,
+  };
+  saveMercadoLivreOAuthTokens(stored);
+  return stored;
+}
 
 async function getMercadoLivreAccessToken(): Promise<string | null> {
+  const stored = loadStoredMlToken();
+  if (stored) {
+    if (stored.expiresAt > Date.now()) {
+      return stored.accessToken;
+    }
+    if (stored.refreshToken) {
+      const refreshed = await refreshMercadoLivreToken(stored.refreshToken);
+      if (refreshed) return refreshed.accessToken;
+    }
+  }
+
+  if (process.env.MERCADOLIVRE_REFRESH_TOKEN) {
+    const refreshed = await refreshMercadoLivreToken(
+      process.env.MERCADOLIVRE_REFRESH_TOKEN.trim()
+    );
+    if (refreshed) return refreshed.accessToken;
+  }
+
   if (process.env.MERCADOLIVRE_ACCESS_TOKEN) {
     return process.env.MERCADOLIVRE_ACCESS_TOKEN.trim();
   }
@@ -251,10 +407,6 @@ async function getMercadoLivreAccessToken(): Promise<string | null> {
   const clientId = (process.env.MERCADOLIVRE_CLIENT_ID || '').trim();
   const clientSecret = (process.env.MERCADOLIVRE_CLIENT_SECRET || '').trim();
   if (!clientId || !clientSecret) return null;
-
-  if (cachedMlToken && cachedMlToken.expiresAt > Date.now()) {
-    return cachedMlToken.token;
-  }
 
   const body = new URLSearchParams({
     grant_type: 'client_credentials',
@@ -274,10 +426,10 @@ async function getMercadoLivreAccessToken(): Promise<string | null> {
 
   const data = (await res.json()) as { access_token: string; expires_in?: number };
   cachedMlToken = {
-    token: data.access_token,
+    accessToken: data.access_token,
     expiresAt: Date.now() + ((data.expires_in || 21600) - 300) * 1000,
   };
-  return cachedMlToken.token;
+  return cachedMlToken.accessToken;
 }
 
 async function fetchMercadoLivreLive(
