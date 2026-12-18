@@ -12,152 +12,177 @@ export const STORY_TEMPLATES: Array<{
   label: string;
   swatch: string;
 }> = [
-  { id: 'roxo', label: 'Roxo VIP', swatch: '#7C3AED' },
-  { id: 'relampago', label: 'Relâmpago', swatch: '#DC2626' },
-  { id: 'clean', label: 'Clean', swatch: '#F3E8FF' },
+  { id: 'roxo', label: 'Floral VIP', swatch: '#7C3AED' },
+  { id: 'relampago', label: 'Relâmpago', swatch: '#C2410C' },
+  { id: 'clean', label: 'Clean', swatch: '#F6F4FA' },
   { id: 'black', label: 'Black', swatch: '#18181B' },
 ];
 
 export const STORY_HEADLINES = [
-  'Os melhores achadinhos em um só lugar!',
-  'Oferta verificada com preço especial!',
-  'Preço despencou hoje — aproveite!',
-  'Menor preço selecionado para você!',
-  'Qualidade e economia todos os dias!',
-  'Achadinho em alta — corre que acaba!',
+  'ACHADINHO IMPERDÍVEL',
+  'OFERTA VERIFICADA HOJE',
+  'PREÇO DESPENCOU HOJE',
+  'MENOR PREÇO DO DIA',
+  'DESTAQUE DA VITRINE',
+  'CORRE QUE ACABA RÁPIDO',
 ];
 
 interface TemplatePalette {
   bg: string;
   orbTop: string;
   orbBottom: string;
-  ribbonBg: string;
-  ribbonText: string;
+  crownColor: string;
+  brandColor: string;
   taglineColor: string;
+  heartOutlineColor: string;
   cardBg: string;
   cardBorder: string;
-  titleBannerBg: string;
-  titleBannerText: string;
+  titleStripBg: string;
+  titleStripBorder: string;
+  titleTextColor: string;
+  dividerColor: string;
   checkCircleBg: string;
   checkPillBg: string;
   checkPillBorder: string;
   checkTextColor: string;
-  priceSplashBg: string;
-  priceSplashBorder: string;
+  oldPriceColor: string;
   priceLabelColor: string;
   priceValueColor: string;
-  oldPriceColor: string;
+  savingsBg: string;
+  savingsText: string;
   discountBg: string;
-  discountText: string;
+  storeBadgeBg: string;
   ctaBg: string;
   ctaText: string;
+  subPillBg: string;
+  subPillText: string;
   footerColor: string;
 }
 
 const PALETTES: Record<StoryTemplateId, TemplatePalette> = {
   roxo: {
-    bg: '#4C1D95',
-    orbTop: '#A855F7',
-    orbBottom: '#C026D3',
-    ribbonBg: '#FACC15',
-    ribbonText: '#2E1065',
-    taglineColor: '#F3E8FF',
+    bg: '#F5EFFC',
+    orbTop: '#DDD6FE',
+    orbBottom: '#E9D5FF',
+    crownColor: '#D97706',
+    brandColor: '#4C1D95',
+    taglineColor: '#6D28D9',
+    heartOutlineColor: '#4C1D95',
     cardBg: '#FFFFFF',
-    cardBorder: '#FACC15',
-    titleBannerBg: '#C026D3',
-    titleBannerText: '#FFFFFF',
-    checkCircleBg: '#16A34A',
+    cardBorder: '#C4B5FD',
+    titleStripBg: '#F3EEFB',
+    titleStripBorder: '#C4B5FD',
+    titleTextColor: '#1E1B4B',
+    dividerColor: '#D8CCF0',
+    checkCircleBg: '#6D28D9',
     checkPillBg: '#FFFFFF',
     checkPillBorder: '#E9D5FF',
     checkTextColor: '#1E1B4B',
-    priceSplashBg: '#9333EA',
-    priceSplashBorder: '#FDE047',
-    priceLabelColor: '#FDE047',
-    priceValueColor: '#FFFFFF',
-    oldPriceColor: '#F3E8FF',
-    discountBg: '#16A34A',
-    discountText: '#FFFFFF',
-    ctaBg: '#FACC15',
-    ctaText: '#2E1065',
-    footerColor: '#F3E8FF',
+    oldPriceColor: '#64748B',
+    priceLabelColor: '#1E1B4B',
+    priceValueColor: '#4C1D95',
+    savingsBg: '#D1FAE5',
+    savingsText: '#065F46',
+    discountBg: '#EA580C',
+    storeBadgeBg: '#6D28D9',
+    ctaBg: '#F59E0B',
+    ctaText: '#1E1B4B',
+    subPillBg: '#FFFFFF',
+    subPillText: '#4C1D95',
+    footerColor: '#5B4B7A',
   },
   relampago: {
-    bg: '#FEF2F2',
-    orbTop: '#FECACA',
-    orbBottom: '#FED7AA',
-    ribbonBg: '#DC2626',
-    ribbonText: '#FFFFFF',
-    taglineColor: '#991B1B',
+    bg: '#FFF7ED',
+    orbTop: '#FED7AA',
+    orbBottom: '#FECACA',
+    crownColor: '#C2410C',
+    brandColor: '#9A3412',
+    taglineColor: '#C2410C',
+    heartOutlineColor: '#9A3412',
     cardBg: '#FFFFFF',
-    cardBorder: '#FCA5A5',
-    titleBannerBg: '#B91C1C',
-    titleBannerText: '#FFFFFF',
-    checkCircleBg: '#EA580C',
+    cardBorder: '#FDBA74',
+    titleStripBg: '#FFF7ED',
+    titleStripBorder: '#FDBA74',
+    titleTextColor: '#431407',
+    dividerColor: '#FED7AA',
+    checkCircleBg: '#C2410C',
     checkPillBg: '#FFFFFF',
     checkPillBorder: '#FED7AA',
-    checkTextColor: '#1F2937',
-    priceSplashBg: '#DC2626',
-    priceSplashBorder: '#FACC15',
-    priceLabelColor: '#FACC15',
-    priceValueColor: '#FFFFFF',
-    oldPriceColor: '#FEE2E2',
-    discountBg: '#EA580C',
-    discountText: '#FFFFFF',
-    ctaBg: '#FACC15',
-    ctaText: '#7F1D1D',
-    footerColor: '#991B1B',
+    checkTextColor: '#431407',
+    oldPriceColor: '#78716C',
+    priceLabelColor: '#7C2D12',
+    priceValueColor: '#C2410C',
+    savingsBg: '#D1FAE5',
+    savingsText: '#065F46',
+    discountBg: '#C2410C',
+    storeBadgeBg: '#7C2D12',
+    ctaBg: '#047857',
+    ctaText: '#FFFFFF',
+    subPillBg: '#FFFFFF',
+    subPillText: '#9A3412',
+    footerColor: '#7C2D12',
   },
   clean: {
-    bg: '#FAF5FF',
+    bg: '#F8FAFC',
     orbTop: '#EDE9FE',
-    orbBottom: '#E9D5FF',
-    ribbonBg: '#5B21B6',
-    ribbonText: '#FFFFFF',
+    orbBottom: '#E2E8F0',
+    crownColor: '#D97706',
+    brandColor: '#181226',
     taglineColor: '#6D28D9',
+    heartOutlineColor: '#6D28D9',
     cardBg: '#FFFFFF',
-    cardBorder: '#E9D5FF',
-    titleBannerBg: '#7C3AED',
-    titleBannerText: '#FFFFFF',
-    checkCircleBg: '#16A34A',
+    cardBorder: '#E2E8F0',
+    titleStripBg: '#F8FAFC',
+    titleStripBorder: '#E2E8F0',
+    titleTextColor: '#181226',
+    dividerColor: '#CBD5E1',
+    checkCircleBg: '#6D28D9',
     checkPillBg: '#FFFFFF',
-    checkPillBorder: '#E9D5FF',
-    checkTextColor: '#1E1B4B',
-    priceSplashBg: '#FFFFFF',
-    priceSplashBorder: '#7C3AED',
-    priceLabelColor: '#6D28D9',
-    priceValueColor: '#5B21B6',
-    oldPriceColor: '#6B7280',
-    discountBg: '#16A34A',
-    discountText: '#FFFFFF',
-    ctaBg: '#7C3AED',
+    checkPillBorder: '#E2E8F0',
+    checkTextColor: '#181226',
+    oldPriceColor: '#64748B',
+    priceLabelColor: '#334155',
+    priceValueColor: '#181226',
+    savingsBg: '#D1FAE5',
+    savingsText: '#065F46',
+    discountBg: '#C2410C',
+    storeBadgeBg: '#6D28D9',
+    ctaBg: '#047857',
     ctaText: '#FFFFFF',
-    footerColor: '#6D28D9',
+    subPillBg: '#FFFFFF',
+    subPillText: '#4C4363',
+    footerColor: '#64748B',
   },
   black: {
-    bg: '#09090B',
-    orbTop: '#581C87',
-    orbBottom: '#3B0764',
-    ribbonBg: '#7C3AED',
-    ribbonText: '#FFFFFF',
-    taglineColor: '#E9D5FF',
-    cardBg: '#18181B',
-    cardBorder: '#581C87',
-    titleBannerBg: '#6D28D9',
-    titleBannerText: '#FFFFFF',
-    checkCircleBg: '#A855F7',
-    checkPillBg: '#18181B',
-    checkPillBorder: '#3F3F46',
-    checkTextColor: '#F8FAFC',
-    priceSplashBg: '#3B0764',
-    priceSplashBorder: '#A855F7',
-    priceLabelColor: '#FACC15',
-    priceValueColor: '#4ADE80',
-    oldPriceColor: '#A1A1AA',
-    discountBg: '#22C55E',
-    discountText: '#052E16',
-    ctaBg: '#FACC15',
-    ctaText: '#18181B',
-    footerColor: '#C084FC',
+    bg: '#0D0A14',
+    orbTop: '#3B0764',
+    orbBottom: '#2E1065',
+    crownColor: '#FBBF24',
+    brandColor: '#F5F3FF',
+    taglineColor: '#C4B5FD',
+    heartOutlineColor: '#A78BFA',
+    cardBg: '#FFFFFF',
+    cardBorder: '#5B4394',
+    titleStripBg: '#201832',
+    titleStripBorder: '#2E2445',
+    titleTextColor: '#F5F3FF',
+    dividerColor: '#2E2445',
+    checkCircleBg: '#7C3AED',
+    checkPillBg: '#161122',
+    checkPillBorder: '#2E2445',
+    checkTextColor: '#F5F3FF',
+    oldPriceColor: '#82759E',
+    priceLabelColor: '#B8AED0',
+    priceValueColor: '#F5F3FF',
+    savingsBg: 'rgba(16, 185, 129, 0.16)',
+    savingsText: '#34D399',
+    discountBg: '#C2410C',
+    storeBadgeBg: '#7C3AED',
+    ctaBg: '#047857',
+    ctaText: '#FFFFFF',
+    subPillBg: '#161122',
+    subPillText: '#C4B5FD',
+    footerColor: '#82759E',
   },
 };
 
@@ -167,6 +192,27 @@ function pickHeadline(seed: string): string {
     hash = (hash * 31 + seed.charCodeAt(i)) % 997;
   }
   return STORY_HEADLINES[hash % STORY_HEADLINES.length];
+}
+
+/**
+ * Truncamento por palavra inteira (máximo ~52 caracteres) para nunca cortar
+ * palavras ao meio ("K...") nem deixar espaço antes das reticências.
+ */
+function truncateByWholeWords(text: string, maxChars = 54): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const words = clean.split(' ');
+  let out = '';
+  for (const word of words) {
+    const candidate = out ? `${out} ${word}` : word;
+    if (candidate.length > maxChars - 1) break;
+    out = candidate;
+  }
+  return `${(out || clean.slice(0, maxChars - 1)).replace(/[,;:\-–—/\s]+$/, '')}…`;
+}
+
+function formatBRL(value: number): string {
+  return `R$ ${value.toFixed(2).replace('.', ',')}`;
 }
 
 interface StoryArtCardProps {
@@ -181,31 +227,35 @@ interface StoryArtCardProps {
 }
 
 /**
- * Arte vertical 9:16 estilo flyer boutique nas cores do OfertaPro
- * (Roxo, Lilás, Branco, Amarelo destaque e Verde), pronta para
- * Status do WhatsApp e Instagram Stories.
+ * Arte vertical 9:16 editorial (Stories & WhatsApp Status) com zonas de
+ * segurança reais, ícones vetoriais (sem emojis do sistema) e tipografia tabular.
  */
 export function StoryArtCard({
   offer,
   coupon,
   template,
   ctaMode,
-  width = 290,
+  width = 280,
   brandName,
   customHeadline,
   showCoupon = true,
 }: StoryArtCardProps) {
   const palette = PALETTES[template];
   const height = Math.round((width * 16) / 9);
-  const scale = width / 290;
+  const scale = width / 280;
   const cleanBrand = brandName?.trim() || 'OfertaPro';
+
+  // Zonas de segurança (respiro superior ~8.5% e inferior ~10% para UI do Stories/Status)
+  const padTop = Math.round(height * 0.085);
+  const padBottom = Math.round(height * 0.095);
+  const padH = Math.round(13 * scale);
 
   if (coupon) {
     const storeInfo = STORE_META[coupon.store];
-    const ctaText =
+    const subCtaText =
       ctaMode === 'instagram'
-        ? 'Garanta já no link do Story! ♥'
-        : 'Garanta já o seu! ♥';
+        ? 'TOQUE NO LINK DO STORY PARA ATIVAR'
+        : 'TOQUE NO LINK ABAIXO PARA ATIVAR';
 
     return (
       <View
@@ -216,33 +266,40 @@ export function StoryArtCard({
             width,
             height,
             backgroundColor: palette.bg,
-            padding: Math.round(14 * scale),
+            paddingTop: padTop,
+            paddingBottom: padBottom,
+            paddingHorizontal: padH,
           },
         ]}
       >
         <View style={[styles.orbTop, { backgroundColor: palette.orbTop }]} />
         <View style={[styles.orbBottom, { backgroundColor: palette.orbBottom }]} />
 
+        {/* Cabeçalho editorial */}
         <View style={styles.brandHeader}>
-          <View style={[styles.ribbonPill, { backgroundColor: palette.ribbonBg }]}>
+          <Ionicons name="ribbon" size={Math.round(14 * scale)} color={palette.crownColor} />
+          <Text
+            style={[
+              styles.brandTitle,
+              { color: palette.brandColor, fontSize: Math.round(21 * scale) },
+            ]}
+            numberOfLines={1}
+          >
+            {cleanBrand}
+          </Text>
+          <View style={styles.taglineRow}>
+            <Ionicons name="sparkles" size={Math.round(9 * scale)} color={palette.crownColor} />
             <Text
               style={[
-                styles.ribbonTitle,
-                { color: palette.ribbonText, fontSize: Math.round(17 * scale) },
+                styles.tagline,
+                { color: palette.taglineColor, fontSize: Math.round(8.5 * scale) },
               ]}
               numberOfLines={1}
             >
-              {cleanBrand}
+              CUPOM VERIFICADO HOJE
             </Text>
+            <Ionicons name="sparkles" size={Math.round(9 * scale)} color={palette.crownColor} />
           </View>
-          <Text
-            style={[
-              styles.tagline,
-              { color: palette.taglineColor, fontSize: Math.round(10 * scale) },
-            ]}
-          >
-            Cupom verificado e liberado hoje!
-          </Text>
         </View>
 
         <View
@@ -254,16 +311,27 @@ export function StoryArtCard({
             },
           ]}
         >
-          <View style={[styles.storePill, { backgroundColor: storeInfo.bg }]}>
-            <Text style={[styles.storePillText, { color: storeInfo.color }]}>
-              {storeInfo.label}
+          <View style={[styles.storePill, { backgroundColor: palette.storeBadgeBg }]}>
+            <Ionicons name="bag-handle" size={Math.round(9 * scale)} color="#FFFFFF" />
+            <Text style={[styles.storePillText, { fontSize: Math.round(8.5 * scale) }]}>
+              {storeInfo.label.toUpperCase()}
             </Text>
           </View>
-          <Ionicons name="pricetag" size={34} color={palette.ribbonBg} />
-          <Text style={[styles.couponTitle, { color: palette.checkTextColor }]}>
+          <Ionicons name="pricetag" size={Math.round(30 * scale)} color={palette.crownColor} />
+          <Text
+            style={[
+              styles.couponTitle,
+              { color: '#1E1B4B', fontSize: Math.round(14 * scale) },
+            ]}
+          >
             {coupon.title}
           </Text>
-          <Text style={[styles.couponDesc, { color: palette.taglineColor }]}>
+          <Text
+            style={[
+              styles.couponDesc,
+              { color: '#4C4363', fontSize: Math.round(10 * scale) },
+            ]}
+          >
             {coupon.description}
           </Text>
 
@@ -271,22 +339,30 @@ export function StoryArtCard({
             style={[
               styles.couponCodeBox,
               {
-                backgroundColor: palette.priceSplashBg,
-                borderColor: palette.priceSplashBorder,
+                backgroundColor: palette.titleStripBg,
+                borderColor: palette.cardBorder,
               },
             ]}
           >
-            <Text style={[styles.couponCodeLabel, { color: palette.priceLabelColor }]}>
+            <Text style={[styles.couponCodeLabel, { color: palette.taglineColor }]}>
               USE O CÓDIGO:
             </Text>
-            <Text style={[styles.couponCodeValue, { color: palette.priceValueColor }]}>
+            <Text
+              style={[
+                styles.couponCodeValue,
+                { color: palette.priceValueColor, fontSize: Math.round(19 * scale) },
+              ]}
+            >
               {coupon.code}
             </Text>
           </View>
 
-          <Text style={[styles.couponMeta, { color: palette.discountBg }]}>
-            ⏳ {coupon.expiresLabel}
-          </Text>
+          <View style={styles.couponMetaRow}>
+            <Ionicons name="time-outline" size={Math.round(12 * scale)} color={palette.savingsText} />
+            <Text style={[styles.couponMeta, { color: palette.savingsText }]}>
+              {coupon.expiresLabel}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.bottomBlock}>
@@ -294,19 +370,38 @@ export function StoryArtCard({
             <Text
               style={[
                 styles.ctaText,
-                { color: palette.ctaText, fontSize: Math.round(13 * scale) },
+                { color: palette.ctaText, fontSize: Math.round(11.5 * scale) },
               ]}
+              numberOfLines={1}
             >
-              {ctaText}
+              GARANTA JÁ O SEU!
+            </Text>
+            <Ionicons name="heart" size={Math.round(12 * scale)} color={palette.ctaText} />
+          </View>
+          <View style={[styles.subPill, { backgroundColor: palette.subPillBg }]}>
+            <Ionicons
+              name="arrow-forward-circle"
+              size={Math.round(11 * scale)}
+              color={palette.subPillText}
+            />
+            <Text
+              style={[
+                styles.subPillText,
+                { color: palette.subPillText, fontSize: Math.round(7.8 * scale) },
+              ]}
+              numberOfLines={1}
+            >
+              {subCtaText}
             </Text>
           </View>
           <Text
             style={[
               styles.footerBrand,
-              { color: palette.footerColor, fontSize: Math.round(9 * scale) },
+              { color: palette.footerColor, fontSize: Math.round(7.2 * scale) },
             ]}
+            numberOfLines={1}
           >
-            Link oficial no Story ou na legenda
+            {cleanBrand} • Achadinhos & Cupons • Preço sujeito à alteração
           </Text>
         </View>
       </View>
@@ -316,40 +411,31 @@ export function StoryArtCard({
   if (!offer) return null;
 
   const storeInfo = STORE_META[offer.store];
-  const tagline = customHeadline || pickHeadline(offer.id || offer.title);
-  const savings =
-    offer.originalPrice && offer.originalPrice > offer.price
-      ? offer.originalPrice - offer.price
-      : 0;
+  const tagline = (customHeadline || pickHeadline(offer.id || offer.title)).toUpperCase();
+  const hasOldPrice = Boolean(offer.originalPrice && offer.originalPrice > offer.price);
+  const savings = hasOldPrice ? offer.originalPrice! - offer.price : 0;
+  const safeTitle = truncateByWholeWords(offer.title, 54);
 
-  // 3 itens de checklist com bolinha roxa + ✓ (estilo flyer boutique)
+  // Até 3 pílulas de destaque (sem repetir "Economize R$ ..." que já aparece no bloco de preço)
   const highlights: string[] = [];
-  if (offer.rating && offer.rating >= 4) {
-    highlights.push(`Avaliação ${offer.rating.toFixed(1)}★ nota máxima`);
+  highlights.push(`Loja oficial ${storeInfo.label}`);
+  if (offer.discountPercent >= 5) {
+    highlights.push(`Desconto de ${offer.discountPercent}% OFF`);
   } else {
-    highlights.push(`Loja oficial ${storeInfo.label}`);
+    highlights.push('Oferta em destaque');
   }
-
-  if (offer.sales && offer.sales >= 50) {
-    highlights.push(`+${offer.sales.toLocaleString('pt-BR')} unidades vendidas`);
-  } else if (offer.discountPercent >= 5) {
-    highlights.push(`Super desconto de ${offer.discountPercent}% OFF`);
-  } else {
-    highlights.push('Oferta verificada hoje');
-  }
-
   if (showCoupon && offer.coupon) {
-    highlights.push(`Cupom ativo: ${offer.coupon.toUpperCase()}`);
-  } else if (savings >= 5) {
-    highlights.push(`Economize R$ ${savings.toFixed(2).replace('.', ',')} hoje`);
+    highlights.push(`Cupom: ${offer.coupon.toUpperCase()}`);
+  } else if (offer.rating && offer.rating >= 4) {
+    highlights.push(`Avaliação ${offer.rating.toFixed(1)} ★`);
   } else {
-    highlights.push('Link oficial com entrega rápida');
+    highlights.push('Por tempo limitado');
   }
 
-  const ctaText =
+  const subCtaText =
     ctaMode === 'instagram'
-      ? 'Garanta já no link do Story! ♥'
-      : 'Garanta já o seu! ♥';
+      ? 'TOQUE NO LINK DO STORY PARA COMPRAR'
+      : 'TOQUE NO LINK ABAIXO PARA COMPRAR';
 
   return (
     <View
@@ -360,189 +446,233 @@ export function StoryArtCard({
           width,
           height,
           backgroundColor: palette.bg,
-          padding: Math.round(12 * scale),
+          paddingTop: padTop,
+          paddingBottom: padBottom,
+          paddingHorizontal: padH,
         },
       ]}
     >
       <View style={[styles.orbTop, { backgroundColor: palette.orbTop }]} />
       <View style={[styles.orbBottom, { backgroundColor: palette.orbBottom }]} />
 
-      {/* Topo estilo faixa pincel roxa (Luenandavariedades -> OfertaPro / @marca) */}
+      {/* 1. Cabeçalho editorial com coroa dourada + marca serifada + subtítulo com brilhos */}
       <View style={styles.brandHeader}>
-        <View style={[styles.ribbonPill, { backgroundColor: palette.ribbonBg }]}>
-          <Text
-            style={[
-              styles.ribbonTitle,
-              { color: palette.ribbonText, fontSize: Math.round(16 * scale) },
-            ]}
-            numberOfLines={1}
-          >
-            {cleanBrand}
-          </Text>
+        <View style={styles.heartCorner}>
+          <Ionicons
+            name="heart-outline"
+            size={Math.round(15 * scale)}
+            color={palette.heartOutlineColor}
+          />
         </View>
+        <Ionicons name="ribbon" size={Math.round(13 * scale)} color={palette.crownColor} />
         <Text
           style={[
-            styles.tagline,
-            { color: palette.taglineColor, fontSize: Math.round(9.5 * scale) },
+            styles.brandTitle,
+            { color: palette.brandColor, fontSize: Math.round(21 * scale) },
           ]}
           numberOfLines={1}
         >
-          {tagline}
+          {cleanBrand}
         </Text>
+        <View style={styles.taglineRow}>
+          <Ionicons name="sparkles" size={Math.round(8.5 * scale)} color={palette.crownColor} />
+          <Text
+            style={[
+              styles.tagline,
+              { color: palette.taglineColor, fontSize: Math.round(8 * scale) },
+            ]}
+            numberOfLines={1}
+          >
+            {tagline}
+          </Text>
+          <Ionicons name="sparkles" size={Math.round(8.5 * scale)} color={palette.crownColor} />
+        </View>
       </View>
 
-      {/* Card da foto com selos % OFF, Loja e Estrelas */}
+      {/* 2. Card central branco com foto full-width, selos com inset 10px e faixa de título */}
       <View
         style={[
           styles.photoCard,
           {
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.cardBg,
             borderColor: palette.cardBorder,
           },
         ]}
       >
-        <Image
-          source={{ uri: offer.imageUrl }}
-          style={[styles.productImage, { height: Math.round(158 * scale) }]}
-          resizeMode="contain"
-        />
+        <View style={styles.imageFrame}>
+          <Image
+            source={{ uri: offer.imageUrl }}
+            style={[styles.productImage, { height: Math.round(166 * scale) }]}
+            resizeMode="contain"
+          />
 
-        {offer.discountPercent > 0 ? (
-          <View style={[styles.discountBadge, { backgroundColor: palette.discountBg }]}>
-            <Text
-              style={[
-                styles.discountBadgeText,
-                { color: palette.discountText, fontSize: Math.round(11 * scale) },
-              ]}
-            >
-              -{offer.discountPercent}% OFF
+          {/* Selo -XX% OFF dentro da foto (inset 10px) */}
+          {offer.discountPercent > 0 ? (
+            <View style={[styles.discountBadge, { backgroundColor: palette.discountBg }]}>
+              <Text
+                style={[
+                  styles.discountBadgeText,
+                  { fontSize: Math.round(9.5 * scale) },
+                ]}
+              >
+                -{offer.discountPercent}% OFF
+              </Text>
+            </View>
+          ) : null}
+
+          {/* Selo Loja com ícone vetorial dentro da foto (inset 10px) */}
+          <View style={[styles.storeCornerBadge, { backgroundColor: palette.storeBadgeBg }]}>
+            <Ionicons name="bag-handle" size={Math.round(8.5 * scale)} color="#FFFFFF" />
+            <Text style={[styles.storePillText, { fontSize: Math.round(8 * scale) }]}>
+              {storeInfo.label.toUpperCase()}
             </Text>
           </View>
-        ) : null}
-
-        <View style={[styles.storeCornerBadge, { backgroundColor: storeInfo.bg }]}>
-          <Text
-            style={[
-              styles.storePillText,
-              { color: storeInfo.color, fontSize: Math.round(9 * scale) },
-            ]}
-          >
-            {storeInfo.label}
-          </Text>
         </View>
 
-        {offer.rating && offer.rating >= 4 ? (
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={10} color="#FACC15" />
-            <Text style={styles.ratingText}>{offer.rating.toFixed(1)}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      {/* Faixa roxa com título do produto */}
-      <View style={[styles.titleBanner, { backgroundColor: palette.titleBannerBg }]}>
-        <Text
+        {/* Faixa de título dentro do card, truncada por palavra inteira (máx. 2 linhas) */}
+        <View
           style={[
-            styles.productTitle,
-            { color: palette.titleBannerText, fontSize: Math.round(11.5 * scale) },
+            styles.titleStrip,
+            {
+              backgroundColor: palette.titleStripBg,
+              borderColor: palette.titleStripBorder,
+            },
           ]}
-          numberOfLines={2}
         >
-          {offer.title}
-        </Text>
+          <Text
+            style={[
+              styles.productTitle,
+              { color: palette.titleTextColor, fontSize: Math.round(10.2 * scale) },
+            ]}
+            numberOfLines={2}
+          >
+            {safeTitle}
+          </Text>
+        </View>
       </View>
 
-      {/* Checklist de 3 benefícios com bolinha roxa + ✓ */}
-      <View style={styles.checklistWrap}>
-        {highlights.map((item, idx) => (
-          <View
-            key={idx}
-            style={[
-              styles.checkPill,
-              {
-                backgroundColor: palette.checkPillBg,
-                borderColor: palette.checkPillBorder,
-              },
-            ]}
-          >
+      {/* 3. Bloco de Destaques (46%) e Preço (54%) divididos por linha vertical */}
+      <View style={styles.splitRow}>
+        <View style={styles.highlightsCol}>
+          {highlights.map((item, idx) => (
             <View
+              key={idx}
               style={[
-                styles.checkCircle,
-                { backgroundColor: palette.checkCircleBg },
+                styles.checkPill,
+                {
+                  backgroundColor: palette.checkPillBg,
+                  borderColor: palette.checkPillBorder,
+                },
               ]}
             >
-              <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+              <View style={[styles.checkCircle, { backgroundColor: palette.checkCircleBg }]}>
+                <Ionicons name="checkmark" size={Math.round(8.5 * scale)} color="#FFFFFF" />
+              </View>
+              <Text
+                style={[
+                  styles.checkText,
+                  { color: palette.checkTextColor, fontSize: Math.round(8.3 * scale) },
+                ]}
+                numberOfLines={1}
+              >
+                {item}
+              </Text>
             </View>
+          ))}
+        </View>
+
+        <View style={[styles.verticalDivider, { backgroundColor: palette.dividerColor }]} />
+
+        <View style={styles.priceCol}>
+          {hasOldPrice ? (
             <Text
               style={[
-                styles.checkText,
-                { color: palette.checkTextColor, fontSize: Math.round(10 * scale) },
+                styles.oldPricePrefix,
+                { color: palette.oldPriceColor, fontSize: Math.round(8.5 * scale) },
               ]}
               numberOfLines={1}
             >
-              {item}
+              De{' '}
+              <Text style={styles.oldPriceStrike}>{formatBRL(offer.originalPrice!)}</Text>
             </Text>
-          </View>
-        ))}
-      </View>
+          ) : null}
 
-      {/* Splash de preço "Por apenas: R$ XX,XX" */}
-      <View
-        style={[
-          styles.priceSplash,
-          {
-            backgroundColor: palette.priceSplashBg,
-            borderColor: palette.priceSplashBorder,
-          },
-        ]}
-      >
-        {offer.originalPrice && offer.originalPrice > offer.price ? (
           <Text
             style={[
-              styles.oldPrice,
-              { color: palette.oldPriceColor, fontSize: Math.round(9.5 * scale) },
+              styles.porApenas,
+              { color: palette.priceLabelColor, fontSize: Math.round(8.5 * scale) },
             ]}
           >
-            De R$ {offer.originalPrice.toFixed(2).replace('.', ',')}
+            POR APENAS:
           </Text>
-        ) : null}
-        <Text
-          style={[
-            styles.porApenas,
-            { color: palette.priceLabelColor, fontSize: Math.round(11 * scale) },
-          ]}
-        >
-          Por apenas:
-        </Text>
-        <Text
-          style={[
-            styles.newPrice,
-            { color: palette.priceValueColor, fontSize: Math.round(28 * scale) },
-          ]}
-        >
-          R$ {offer.price.toFixed(2).replace('.', ',')}
-        </Text>
+
+          <Text
+            style={[
+              styles.newPrice,
+              { color: palette.priceValueColor, fontSize: Math.round(23 * scale) },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatBRL(offer.price)}
+          </Text>
+
+          {savings >= 1 ? (
+            <View style={[styles.savingsPill, { backgroundColor: palette.savingsBg }]}>
+              <Text
+                style={[
+                  styles.savingsText,
+                  { color: palette.savingsText, fontSize: Math.round(7.6 * scale) },
+                ]}
+                numberOfLines={1}
+              >
+                ECONOMIZE {formatBRL(savings)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
 
-      {/* Faixa amarela inferior "Garanta já o seu! ♥" */}
+      {/* 4. CTA em linha única + sub-pílula de link + rodapé discreto (na zona segura) */}
       <View style={styles.bottomBlock}>
         <View style={[styles.ctaPill, { backgroundColor: palette.ctaBg }]}>
           <Text
             style={[
               styles.ctaText,
-              { color: palette.ctaText, fontSize: Math.round(12.5 * scale) },
+              { color: palette.ctaText, fontSize: Math.round(11.2 * scale) },
             ]}
+            numberOfLines={1}
           >
-            {ctaText}
+            GARANTA JÁ O SEU!
+          </Text>
+          <Ionicons name="heart" size={Math.round(11.5 * scale)} color={palette.ctaText} />
+        </View>
+
+        <View style={[styles.subPill, { backgroundColor: palette.subPillBg }]}>
+          <Ionicons
+            name="arrow-forward-circle"
+            size={Math.round(10.5 * scale)}
+            color={palette.subPillText}
+          />
+          <Text
+            style={[
+              styles.subPillText,
+              { color: palette.subPillText, fontSize: Math.round(7.4 * scale) },
+            ]}
+            numberOfLines={1}
+          >
+            {subCtaText}
           </Text>
         </View>
+
         <Text
           style={[
             styles.footerBrand,
-            { color: palette.footerColor, fontSize: Math.round(8.5 * scale) },
+            { color: palette.footerColor, fontSize: Math.round(7 * scale) },
           ]}
+          numberOfLines={1}
         >
-          Link na legenda ou Story • Preço sujeito a alteração
+          {cleanBrand} • Achadinhos & Cupons • Preço sujeito à alteração
         </Text>
       </View>
     </View>
@@ -555,228 +685,266 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'space-between',
     position: 'relative',
-    gap: 5,
   },
   orbTop: {
     position: 'absolute',
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    top: -65,
-    right: -55,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    top: -60,
+    left: -55,
     opacity: 0.45,
   },
   orbBottom: {
     position: 'absolute',
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    bottom: -75,
-    left: -60,
-    opacity: 0.35,
+    width: 165,
+    height: 165,
+    borderRadius: 83,
+    bottom: -65,
+    right: -55,
+    opacity: 0.4,
   },
   brandHeader: {
     alignItems: 'center',
-    gap: 3,
+    position: 'relative',
     zIndex: 2,
+    gap: 1,
   },
-  ribbonPill: {
-    paddingHorizontal: 18,
-    paddingVertical: 5,
-    borderRadius: 999,
-    minWidth: '82%',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    transform: [{ rotate: '-1.5deg' }],
+  heartCorner: {
+    position: 'absolute',
+    right: 2,
+    top: 6,
   },
-  ribbonTitle: {
+  brandTitle: {
     fontWeight: '900',
-    letterSpacing: 0.3,
+    letterSpacing: -0.3,
+  },
+  taglineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   tagline: {
-    fontWeight: '700',
-    fontStyle: 'italic',
+    fontWeight: '800',
+    letterSpacing: 1.1,
     textAlign: 'center',
   },
   photoCard: {
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1.5,
-    padding: 6,
-    position: 'relative',
-    overflow: 'hidden',
+    padding: 7,
+    gap: 6,
     zIndex: 2,
+  },
+  imageFrame: {
+    width: '100%',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    position: 'relative',
+    padding: 4,
   },
   productImage: {
     width: '100%',
+    borderRadius: 10,
   },
   discountBadge: {
     position: 'absolute',
-    top: 6,
-    left: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#FDE047',
-    transform: [{ rotate: '-6deg' }],
+    top: 10,
+    left: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   discountBadgeText: {
+    color: '#FFFFFF',
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   storeCornerBadge: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 999,
   },
   storePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
   },
   storePillText: {
-    fontWeight: '900',
-  },
-  ratingBadge: {
-    position: 'absolute',
-    bottom: 6,
-    right: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#3B0764',
-    borderWidth: 1,
-    borderColor: '#FACC15',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  ratingText: {
     color: '#FFFFFF',
-    fontSize: 10,
     fontWeight: '900',
+    letterSpacing: 0.4,
   },
-  titleBanner: {
-    borderRadius: 11,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    zIndex: 2,
+  titleStrip: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
   },
   productTitle: {
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 13.5,
   },
-  checklistWrap: {
-    gap: 4,
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     zIndex: 2,
+  },
+  highlightsCol: {
+    width: '47%',
+    gap: 4,
   },
   checkPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     borderRadius: 999,
     borderWidth: 1,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    paddingHorizontal: 6,
   },
   checkCircle: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkText: {
     flex: 1,
-    fontWeight: '800',
-  },
-  priceSplash: {
-    borderRadius: 16,
-    borderWidth: 2.5,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    transform: [{ rotate: '-1deg' }],
-    zIndex: 2,
-  },
-  oldPrice: {
-    textDecorationLine: 'line-through',
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  verticalDivider: {
+    width: 1,
+    alignSelf: 'stretch',
+    marginVertical: 4,
+  },
+  priceCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  oldPricePrefix: {
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  oldPriceStrike: {
+    textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
   },
   porApenas: {
-    fontWeight: '900',
-    fontStyle: 'italic',
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
   newPrice: {
     fontWeight: '900',
     letterSpacing: -0.6,
-    marginTop: -2,
+    fontVariant: ['tabular-nums'],
+  },
+  savingsPill: {
+    marginTop: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 999,
+  },
+  savingsText: {
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   bottomBlock: {
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
     zIndex: 2,
   },
   ctaPill: {
-    width: '92%',
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    width: '90%',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
   },
   ctaText: {
     fontWeight: '900',
-    fontStyle: 'italic',
-    textAlign: 'center',
+    letterSpacing: 0.3,
+  },
+  subPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  subPillText: {
+    fontWeight: '800',
+    letterSpacing: 0.2,
   },
   footerBrand: {
-    fontWeight: '700',
-    opacity: 0.9,
+    fontWeight: '600',
+    opacity: 0.85,
+    textAlign: 'center',
   },
   couponMainCard: {
     borderRadius: 16,
     borderWidth: 1.5,
-    padding: 16,
+    padding: 14,
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
     zIndex: 2,
   },
   couponTitle: {
-    fontSize: 16,
     fontWeight: '900',
     textAlign: 'center',
   },
   couponDesc: {
-    fontSize: 11,
     textAlign: 'center',
-    lineHeight: 16,
+    lineHeight: 14,
   },
   couponCodeBox: {
     width: '100%',
-    borderRadius: 14,
-    borderWidth: 2,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
     alignItems: 'center',
-    gap: 3,
+    gap: 2,
   },
   couponCodeLabel: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   couponCodeValue: {
-    fontSize: 21,
     fontWeight: '900',
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
+    fontVariant: ['tabular-nums'],
+  },
+  couponMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   couponMeta: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     textAlign: 'center',
   },

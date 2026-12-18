@@ -51,6 +51,8 @@ export function OfferCard({
           backgroundColor: colors.card,
           borderColor: colors.border,
           padding: isCompact ? 11 : 13,
+          shadowOpacity: colors.cardShadowOpacity,
+          elevation: colors.cardShadowOpacity > 0 ? 2 : 0,
         },
       ]}
     >
@@ -71,7 +73,7 @@ export function OfferCard({
             resizeMode="contain"
           />
           {offer.discountPercent > 0 ? (
-            <View style={[styles.discountTag, { backgroundColor: colors.save }]}>
+            <View style={[styles.discountTag, { backgroundColor: colors.dealSolid }]}>
               <Text style={styles.discountTagText}>-{offer.discountPercent}%</Text>
             </View>
           ) : null}
@@ -84,13 +86,13 @@ export function OfferCard({
                 style={[
                   styles.badge,
                   {
-                    backgroundColor: colors.inputBg,
+                    backgroundColor: colors.elevated,
                     borderWidth: 1,
                     borderColor: colors.border,
                   },
                 ]}
               >
-                <Text style={[styles.badgeText, { color: colors.textMuted }]}>
+                <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
                   {storeInfo.label}
                 </Text>
               </View>
@@ -100,9 +102,9 @@ export function OfferCard({
                     styles.badge,
                     {
                       backgroundColor:
-                        offer.commissionRate >= 5
+                        offer.commissionRate >= 2
                           ? colors.successSoft
-                          : colors.inputBg,
+                          : colors.elevated,
                     },
                   ]}
                 >
@@ -110,8 +112,9 @@ export function OfferCard({
                     style={[
                       styles.badgeText,
                       {
+                        fontVariant: ['tabular-nums'],
                         color:
-                          offer.commissionRate >= 5
+                          offer.commissionRate >= 2
                             ? colors.success
                             : colors.textMuted,
                       },
@@ -203,7 +206,14 @@ export function OfferCard({
         {secondaryLabel && onSecondaryPress ? (
           <TouchableOpacity
             activeOpacity={0.78}
-            style={[styles.secondaryBtn, { backgroundColor: colors.primarySoft }]}
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 1.5,
+                borderColor: colors.primary,
+              },
+            ]}
             onPress={() => onSecondaryPress(offer)}
           >
             <Ionicons
@@ -269,6 +279,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   info: {
     flex: 1,
@@ -319,15 +330,18 @@ const styles = StyleSheet.create({
   },
   price: {
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   originalPrice: {
     fontSize: 12,
     textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
   },
   savings: {
     fontSize: 11,
     fontWeight: '700',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   couponRow: {
     flexDirection: 'row',

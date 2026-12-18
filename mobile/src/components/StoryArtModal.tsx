@@ -279,17 +279,35 @@ export function StoryArtModal({
                       },
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.swatch,
-                        { backgroundColor: t.swatch, borderColor: colors.border },
-                      ]}
-                    />
+                    {t.id === 'black' ? (
+                      <View
+                        style={[
+                          styles.swatch,
+                          styles.blackSplitSwatch,
+                          { borderColor: '#A1A1AA' },
+                        ]}
+                      >
+                        <View style={styles.blackSplitHalf} />
+                      </View>
+                    ) : (
+                      <View
+                        style={[
+                          styles.swatch,
+                          {
+                            backgroundColor: t.swatch,
+                            borderColor:
+                              t.id === 'clean' ? colors.textMuted : colors.border,
+                            borderWidth: t.id === 'clean' ? 1.5 : 1,
+                          },
+                        ]}
+                      />
+                    )}
                     <Text
                       style={[
                         styles.templateText,
                         { color: active ? colors.primaryDark : colors.text },
                       ]}
+                      numberOfLines={1}
                     >
                       {t.label}
                     </Text>
@@ -414,19 +432,26 @@ export function StoryArtModal({
               </View>
             ) : null}
 
-            {/* Preview da Arte 9:16 (capturado como PNG) */}
+            {/* Preview da Arte 9:16 (capturado como PNG) com contorno sutil e respiro inferior */}
             <View style={styles.previewWrap}>
-              <View ref={artRef} collapsable={false}>
-                <StoryArtCard
-                  offer={activeOffer}
-                  coupon={coupon}
-                  template={template}
-                  ctaMode={ctaMode}
-                  width={artWidth}
-                  brandName={isPro ? brandName : ''}
-                  customHeadline={currentHeadline}
-                  showCoupon={showCoupon}
-                />
+              <View
+                style={[
+                  styles.previewFrame,
+                  { borderColor: colors.border },
+                ]}
+              >
+                <View ref={artRef} collapsable={false}>
+                  <StoryArtCard
+                    offer={activeOffer}
+                    coupon={coupon}
+                    template={template}
+                    ctaMode={ctaMode}
+                    width={artWidth}
+                    brandName={isPro ? brandName : ''}
+                    customHeadline={currentHeadline}
+                    showCoupon={showCoupon}
+                  />
+                </View>
               </View>
             </View>
 
@@ -436,14 +461,16 @@ export function StoryArtModal({
                 activeOpacity={0.85}
                 disabled={exporting !== null}
                 onPress={() => captureAndShare('whatsapp')}
-                style={[styles.whatsappBtn, { backgroundColor: '#16A34A' }]}
+                style={[styles.whatsappBtn, { backgroundColor: colors.success }]}
               >
                 {exporting === 'whatsapp' ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={colors.onSolid} size="small" />
                 ) : (
                   <>
-                    <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
-                    <Text style={styles.actionBtnText}>Postar no Status do WhatsApp</Text>
+                    <Ionicons name="logo-whatsapp" size={18} color={colors.onSolid} />
+                    <Text style={[styles.actionBtnText, { color: colors.onSolid }]}>
+                      Postar no Status do WhatsApp
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -452,14 +479,16 @@ export function StoryArtModal({
                 activeOpacity={0.85}
                 disabled={exporting !== null}
                 onPress={() => captureAndShare('instagram')}
-                style={[styles.instagramBtn, { backgroundColor: '#C026D3' }]}
+                style={[styles.instagramBtn, { backgroundColor: colors.primary }]}
               >
                 {exporting === 'instagram' ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={colors.onSolid} size="small" />
                 ) : (
                   <>
-                    <Ionicons name="logo-instagram" size={18} color="#FFFFFF" />
-                    <Text style={styles.actionBtnText}>Postar no Story do Instagram</Text>
+                    <Ionicons name="logo-instagram" size={18} color={colors.onSolid} />
+                    <Text style={[styles.actionBtnText, { color: colors.onSolid }]}>
+                      Postar no Story do Instagram
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -469,7 +498,7 @@ export function StoryArtModal({
                 onPress={handleCopyLinkOnly}
                 style={[
                   styles.copyLinkBtn,
-                  { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                  { backgroundColor: 'transparent', borderColor: colors.border },
                 ]}
               >
                 <Ionicons name="link-outline" size={16} color={colors.primaryDark} />
@@ -590,13 +619,30 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
   },
+  blackSplitSwatch: {
+    backgroundColor: '#18181B',
+    borderWidth: 1.5,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  blackSplitHalf: {
+    width: '50%',
+    height: '100%',
+    backgroundColor: '#F5F3FF',
+  },
   templateText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
   },
   previewWrap: {
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 18,
+  },
+  previewFrame: {
+    borderWidth: 1,
+    borderRadius: 21,
+    overflow: 'hidden',
   },
   packTabs: {
     flexDirection: 'row',

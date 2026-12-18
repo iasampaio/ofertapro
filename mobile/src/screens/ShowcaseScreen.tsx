@@ -239,11 +239,20 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
           {section === 'stories' ? (
             <TouchableOpacity
               activeOpacity={0.85}
-              style={[styles.packBtn, { backgroundColor: colors.primary }]}
+              style={[
+                styles.packBtn,
+                {
+                  backgroundColor: 'transparent',
+                  borderWidth: 1.5,
+                  borderColor: colors.primary,
+                },
+              ]}
               onPress={handleOpenStoryPack}
             >
-              <Ionicons name="layers-outline" size={13} color="#FFFFFF" />
-              <Text style={styles.packBtnText}>Pack 3 Artes</Text>
+              <Ionicons name="layers-outline" size={13} color={colors.primaryDark} />
+              <Text style={[styles.packBtnText, { color: colors.primaryDark }]}>
+                Pack 3 Artes
+              </Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -545,7 +554,12 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
                       <View
                         style={[
                           styles.swatch,
-                          { backgroundColor: t.swatch, borderColor: colors.border },
+                          {
+                            backgroundColor: t.swatch,
+                            borderWidth: t.id === 'clean' ? 1.5 : 1,
+                            borderColor:
+                              t.id === 'clean' ? colors.textMuted : colors.border,
+                          },
                         ]}
                       />
                     )}
@@ -990,7 +1004,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     left: 4,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#C2410C',
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 6,
@@ -999,6 +1013,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   flashCardTitle: {
     fontSize: 10.5,
@@ -1009,6 +1024,7 @@ const styles = StyleSheet.create({
   flashCardPrice: {
     fontSize: 13,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   templateBar: {
     flexDirection: 'row',

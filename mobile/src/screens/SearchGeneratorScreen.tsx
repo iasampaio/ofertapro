@@ -667,7 +667,15 @@ export function SearchGeneratorScreen({
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '900', color: colors.text }}>
+            <Text
+              style={{
+                fontSize: 15,
+                lineHeight: 20,
+                fontWeight: '900',
+                fontVariant: ['tabular-nums'],
+                color: colors.text,
+              }}
+            >
               {settings?.postsUsedToday ?? 0}
             </Text>
             <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
@@ -677,24 +685,7 @@ export function SearchGeneratorScreen({
           <View
             style={{
               flex: 1,
-              backgroundColor: colors.inputBg,
-              borderRadius: 10,
-              paddingVertical: 8,
-              paddingHorizontal: 8,
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '900', color: colors.text }}>
-              {artsToday}
-            </Text>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
-              Artes hoje
-            </Text>
-          </View>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: colors.inputBg,
+              backgroundColor: colors.elevated,
               borderRadius: 10,
               paddingVertical: 8,
               paddingHorizontal: 8,
@@ -706,7 +697,33 @@ export function SearchGeneratorScreen({
                 fontSize: 15,
                 lineHeight: 20,
                 fontWeight: '900',
-                color: settings?.autopilotEnabled ? colors.primary : colors.textMuted,
+                fontVariant: ['tabular-nums'],
+                color: colors.text,
+              }}
+            >
+              {artsToday}
+            </Text>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
+              Artes hoje
+            </Text>
+          </View>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: colors.elevated,
+              borderRadius: 10,
+              paddingVertical: 8,
+              paddingHorizontal: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 15,
+                lineHeight: 20,
+                fontWeight: '900',
+                fontVariant: ['tabular-nums'],
+                color: settings?.autopilotEnabled ? colors.lilac : colors.textMuted,
               }}
               numberOfLines={1}
             >
@@ -736,8 +753,8 @@ export function SearchGeneratorScreen({
             ]}
             onPress={handleOpenAutopilot}
           >
-            <Ionicons name="options-outline" size={15} color={colors.primary} />
-            <Text style={[styles.batchBtnText, { color: colors.primary }]}>
+            <Ionicons name="options-outline" size={15} color={colors.primaryDark} />
+            <Text style={[styles.batchBtnText, { color: colors.primaryDark }]}>
               {settings?.plan === 'pro' ? 'Configurar' : 'Ativar PRO'}
             </Text>
           </TouchableOpacity>
@@ -753,18 +770,20 @@ export function SearchGeneratorScreen({
                   flexDirection: 'row',
                   justifyContent: 'center',
                   gap: 6,
-                  backgroundColor: colors.primary,
+                  backgroundColor: colors.save,
                 },
               ]}
               onPress={handleTestAutopilotNow}
               disabled={testingAutopilot}
             >
               {testingAutopilot ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={colors.onSolid} />
               ) : (
                 <>
-                  <Ionicons name="paper-plane-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.batchBtnText}>Postar Agora</Text>
+                  <Ionicons name="paper-plane-outline" size={15} color={colors.onSolid} />
+                  <Text style={[styles.batchBtnText, { color: colors.onSolid }]}>
+                    Postar Agora
+                  </Text>
                 </>
               )}
             </TouchableOpacity>

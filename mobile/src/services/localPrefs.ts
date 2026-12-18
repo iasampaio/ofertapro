@@ -9,6 +9,7 @@ export interface LocalPrefsData {
   artsCountDate: string;
   authToken: string | null;
   authUser: AuthUser | null;
+  themeMode: 'dark' | 'light';
 }
 
 function getTodayKey(): string {
@@ -23,6 +24,7 @@ const DEFAULT_PREFS: LocalPrefsData = {
   artsCountDate: getTodayKey(),
   authToken: null,
   authUser: null,
+  themeMode: 'dark',
 };
 
 function getPrefsFile(): File {
@@ -46,6 +48,7 @@ export async function loadLocalPrefs(): Promise<LocalPrefsData> {
       artsCountDate: today,
       authToken: typeof parsed.authToken === 'string' ? parsed.authToken : null,
       authUser: parsed.authUser && typeof parsed.authUser === 'object' ? parsed.authUser : null,
+      themeMode: parsed.themeMode === 'light' ? 'light' : 'dark',
     };
   } catch {
     return { ...DEFAULT_PREFS, artsCountDate: getTodayKey() };
