@@ -67,6 +67,7 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
   const [brandName, setBrandName] = useState('');
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedStore, setSelectedStore] = useState<StoreId | 'all'>('all');
   const [maxPrice, setMaxPrice] = useState<PriceCap>(0);
@@ -273,7 +274,7 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
               </View>
               <Text
                 style={[styles.flashCardTitle, { color: colors.text }]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {item.title}
               </Text>
@@ -299,6 +300,46 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         </View>
 
         <View style={styles.headerActions}>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            style={[
+              styles.filterToggleBtn,
+              {
+                backgroundColor:
+                  filtersOpen || selectedStore !== 'all' || maxPrice > 0
+                    ? colors.primary
+                    : colors.primarySoft,
+              },
+            ]}
+            onPress={() => setFiltersOpen((prev) => !prev)}
+          >
+            <Ionicons
+              name="options-outline"
+              size={15}
+              color={
+                filtersOpen || selectedStore !== 'all' || maxPrice > 0
+                  ? '#FFFFFF'
+                  : colors.primaryDark
+              }
+            />
+            <Text
+              style={[
+                styles.filterToggleText,
+                {
+                  color:
+                    filtersOpen || selectedStore !== 'all' || maxPrice > 0
+                      ? '#FFFFFF'
+                      : colors.primaryDark,
+                },
+              ]}
+            >
+              Filtros
+              {selectedStore !== 'all' || maxPrice > 0
+                ? ` (${(selectedStore !== 'all' ? 1 : 0) + (maxPrice > 0 ? 1 : 0)})`
+                : ''}
+            </Text>
+          </TouchableOpacity>
+
           {section !== 'coupons' && section !== 'favorites' ? (
             <TouchableOpacity
               activeOpacity={0.75}
@@ -390,115 +431,137 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
         })}
       </View>
 
-      {/* Filtros de loja em 1 única linha deslizável */}
-      <View style={styles.chipsScrollWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
+      {/* Painel recolhível de Filtros (Lojas + Preço + Tema da Arte) — libera quase metade da tela! */}
+      {filtersOpen ? (
+        <View
+          style={[
+            styles.filtersPanel,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
         >
-          {STORES.map((s) => {
-            const active = selectedStore === s.id;
-            return (
-              <TouchableOpacity
-                key={s.id}
-                activeOpacity={0.8}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? colors.primary : colors.card,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-                onPress={() => setSelectedStore(s.id)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? '#FFFFFF' : colors.textMuted },
-                  ]}
-                >
-                  {s.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {/* Filtro rápido de faixa de preço (Até R$ 30 / 50 / 100) */}
-      {section === 'stories' || section === 'offers' ? (
-        <View style={styles.chipsScrollWrap}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsRow}
-          >
-            {PRICE_FILTERS.map((pf) => {
-              const active = maxPrice === pf.max;
-              return (
-                <TouchableOpacity
-                  key={pf.max}
-                  activeOpacity={0.8}
-                  style={[
-                    styles.priceChip,
-                    {
-                      backgroundColor: active ? colors.save : colors.inputBg,
-                      borderColor: active ? colors.save : colors.border,
-                    },
-                  ]}
-                  onPress={() => setMaxPrice(pf.max)}
-                >
-                  <Text
+          {/* Filtros de loja em 1 linha deslizável com indicador de rolagem lateral */}
+          <View style={styles.scrollHintWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {STORES.map((s) => {
+                const active = selectedStore === s.id;
+                return (
+                  <TouchableOpacity
+                    key={s.id}
+                    activeOpacity={0.8}
                     style={[
-                      styles.priceChipText,
-                      { color: active ? '#FFFFFF' : colors.textMuted },
+                      styles.chip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.inputBg,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setSelectedStore(s.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? '#FFFFFF' : colors.textMuted },
+                      ]}
+                    >
+                      {s.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <View
+              pointerEvents="none"
+              style={[styles.scrollFadeEdge, { backgroundColor: colors.card }]}
+            >
+              <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+            </View>
+          </View>
+
+          {/* Filtro rápido de faixa de preço (roxo para seleção, reservando verde p/ dinheiro) */}
+          {section === 'stories' || section === 'offers' ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {PRICE_FILTERS.map((pf) => {
+                const active = maxPrice === pf.max;
+                return (
+                  <TouchableOpacity
+                    key={pf.max}
+                    activeOpacity={0.8}
+                    style={[
+                      styles.priceChip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.inputBg,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setMaxPrice(pf.max)}
+                  >
+                    <Text
+                      style={[
+                        styles.priceChipText,
+                        { color: active ? '#FFFFFF' : colors.textMuted },
+                      ]}
+                    >
+                      {pf.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          {/* Seletor de tema das artes com contraste corrigido no Black */}
+          {section === 'stories' ? (
+            <View style={styles.templateBar}>
+              {STORY_TEMPLATES.map((t) => {
+                const active = selectedTemplate === t.id;
+                const isBlack = t.id === 'black';
+                return (
+                  <TouchableOpacity
+                    key={t.id}
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedTemplate(t.id)}
+                    style={[
+                      styles.templateBtn,
+                      {
+                        backgroundColor: active ? colors.primarySoft : colors.inputBg,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
                     ]}
                   >
-                    {pf.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {/* Seletor compacto de tema das artes */}
-      {section === 'stories' ? (
-        <View style={styles.templateBar}>
-          {STORY_TEMPLATES.map((t) => {
-            const active = selectedTemplate === t.id;
-            return (
-              <TouchableOpacity
-                key={t.id}
-                activeOpacity={0.8}
-                onPress={() => setSelectedTemplate(t.id)}
-                style={[
-                  styles.templateBtn,
-                  {
-                    backgroundColor: active ? colors.primarySoft : colors.card,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: t.swatch, borderColor: colors.border },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.templateLabel,
-                    { color: active ? colors.primaryDark : colors.text },
-                  ]}
-                >
-                  {t.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+                    {isBlack ? (
+                      <View style={styles.splitSwatch}>
+                        <View style={{ flex: 1, backgroundColor: '#09090B' }} />
+                        <View style={{ flex: 1, backgroundColor: '#F8FAFC' }} />
+                      </View>
+                    ) : (
+                      <View
+                        style={[
+                          styles.swatch,
+                          { backgroundColor: t.swatch, borderColor: colors.border },
+                        ]}
+                      />
+                    )}
+                    <Text
+                      style={[
+                        styles.templateLabel,
+                        { color: active ? colors.primaryDark : colors.text },
+                      ]}
+                    >
+                      {t.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -537,11 +600,10 @@ export function ShowcaseScreen({ isPro }: ShowcaseScreenProps) {
               <View style={styles.storyFeedActions}>
                 <TouchableOpacity
                   activeOpacity={0.85}
-                  style={[styles.storyPostBtn, { backgroundColor: '#16A34A' }]}
+                  style={[styles.storyPostBtn, { backgroundColor: colors.primary }]}
                   onPress={() => handleOpenStoryForOffer(item)}
                 >
-                  <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
-                  <Ionicons name="logo-instagram" size={16} color="#FFFFFF" />
+                  <Ionicons name="color-palette-outline" size={16} color="#FFFFFF" />
                   <Text style={styles.storyPostBtnText}>Postar Story</Text>
                 </TouchableOpacity>
 
@@ -768,6 +830,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  filterToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 36,
+    paddingHorizontal: 11,
+    borderRadius: 11,
+  },
+  filterToggleText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  filtersPanel: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    marginBottom: 8,
+    gap: 8,
+  },
+  scrollHintWrap: {
+    position: 'relative',
+  },
+  scrollFadeEdge: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 24,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    opacity: 0.92,
+  },
+  splitSwatch: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#A1A1AA',
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
   searchRow: {
     flexDirection: 'row',
     gap: 8,
@@ -870,21 +973,24 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   flashImgWrap: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F5F3FF',
     borderRadius: 10,
     height: 78,
-    padding: 4,
+    padding: 6,
     position: 'relative',
+    borderWidth: 1,
+    borderColor: '#E9D5FF',
   },
   flashImg: {
     width: '100%',
     height: '100%',
+    borderRadius: 6,
   },
   flashBadge: {
     position: 'absolute',
     top: 4,
     left: 4,
-    backgroundColor: '#EA580C',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 6,
@@ -895,7 +1001,9 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   flashCardTitle: {
-    fontSize: 11,
+    fontSize: 10.5,
+    lineHeight: 14,
+    minHeight: 28,
     fontWeight: '700',
   },
   flashCardPrice: {

@@ -36,11 +36,11 @@ import { useTheme } from '../theme';
 type PostTargetMode = 'groups' | 'status' | 'both';
 
 const PLATFORM_OPTIONS: Array<{ id: StoreId; label: string; subtitle: string }> = [
-  { id: 'shopee', label: '🧡 Shopee', subtitle: 'API Oficial Shopee Afiliados' },
-  { id: 'lomadee', label: '💜 Lomadee', subtitle: 'Lojas parceiras BR (ao vivo)' },
-  { id: 'mercadolivre', label: '💛 Mercado Livre', subtitle: 'Requer API ML ou Colar Link' },
-  { id: 'amazon', label: '📦 Amazon', subtitle: 'Amazon Associados' },
-  { id: 'aliexpress', label: '❤️ AliExpress', subtitle: 'AliExpress Portals' },
+  { id: 'shopee', label: 'Shopee', subtitle: 'API Oficial Shopee Afiliados' },
+  { id: 'lomadee', label: 'Lomadee', subtitle: 'Lojas parceiras BR (ao vivo)' },
+  { id: 'mercadolivre', label: 'Mercado Livre', subtitle: 'Requer API ML ou Colar Link' },
+  { id: 'amazon', label: 'Amazon', subtitle: 'Amazon Associados' },
+  { id: 'aliexpress', label: 'AliExpress', subtitle: 'AliExpress Portals' },
 ];
 
 interface SearchGeneratorScreenProps {
@@ -612,7 +612,7 @@ export function SearchGeneratorScreen({
             alignItems: 'stretch',
             gap: 10,
             backgroundColor: colors.card,
-            borderColor: settings?.autopilotEnabled ? colors.save : colors.border,
+            borderColor: colors.border,
           },
         ]}
       >
@@ -655,22 +655,22 @@ export function SearchGeneratorScreen({
           />
         </View>
 
-        {/* Mini-Painel de Desempenho do Dia */}
+        {/* Mini-Painel de Desempenho do Dia (linha de base unificada) */}
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <View
             style={{
               flex: 1,
               backgroundColor: colors.inputBg,
               borderRadius: 10,
-              paddingVertical: 7,
+              paddingVertical: 8,
               paddingHorizontal: 8,
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: 15, fontWeight: '900', color: colors.primary }}>
+            <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '900', color: colors.text }}>
               {settings?.postsUsedToday ?? 0}
             </Text>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
               Postados hoje
             </Text>
           </View>
@@ -679,15 +679,15 @@ export function SearchGeneratorScreen({
               flex: 1,
               backgroundColor: colors.inputBg,
               borderRadius: 10,
-              paddingVertical: 7,
+              paddingVertical: 8,
               paddingHorizontal: 8,
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: 15, fontWeight: '900', color: '#C026D3' }}>
+            <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '900', color: colors.text }}>
               {artsToday}
             </Text>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
               Artes hoje
             </Text>
           </View>
@@ -696,22 +696,23 @@ export function SearchGeneratorScreen({
               flex: 1,
               backgroundColor: colors.inputBg,
               borderRadius: 10,
-              paddingVertical: 7,
+              paddingVertical: 8,
               paddingHorizontal: 8,
               alignItems: 'center',
             }}
           >
             <Text
               style={{
-                fontSize: 13,
+                fontSize: 15,
+                lineHeight: 20,
                 fontWeight: '900',
-                color: settings?.autopilotEnabled ? colors.save : colors.textMuted,
+                color: settings?.autopilotEnabled ? colors.primary : colors.textMuted,
               }}
               numberOfLines={1}
             >
               {getNextRunLabel()}
             </Text>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
               Próximo envio
             </Text>
           </View>
@@ -728,14 +729,15 @@ export function SearchGeneratorScreen({
                 flexDirection: 'row',
                 justifyContent: 'center',
                 gap: 6,
-                backgroundColor:
-                  settings?.plan === 'pro' ? colors.primary : colors.proBg,
+                backgroundColor: 'transparent',
+                borderWidth: 1.5,
+                borderColor: colors.primary,
               },
             ]}
             onPress={handleOpenAutopilot}
           >
-            <Ionicons name="options-outline" size={15} color="#FFFFFF" />
-            <Text style={styles.batchBtnText}>
+            <Ionicons name="options-outline" size={15} color={colors.primary} />
+            <Text style={[styles.batchBtnText, { color: colors.primary }]}>
               {settings?.plan === 'pro' ? 'Configurar' : 'Ativar PRO'}
             </Text>
           </TouchableOpacity>
@@ -751,7 +753,7 @@ export function SearchGeneratorScreen({
                   flexDirection: 'row',
                   justifyContent: 'center',
                   gap: 6,
-                  backgroundColor: colors.save,
+                  backgroundColor: colors.primary,
                 },
               ]}
               onPress={handleTestAutopilotNow}

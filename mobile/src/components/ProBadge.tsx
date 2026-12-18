@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
 
 interface ProBannerProps {
@@ -19,9 +20,15 @@ export function ProBanner({
 
   if (plan === 'pro') {
     return (
-      <View style={[styles.banner, { backgroundColor: colors.successSoft }]}>
-        <Text style={[styles.title, { color: colors.success }]}>
-          👑 Plano Afiliado PRO Ativo — Piloto Automático e WhatsApps Ilimitados
+      <View
+        style={[
+          styles.proStrip,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons name="ribbon" size={14} color={colors.proGold} />
+        <Text style={[styles.proStripText, { color: colors.textMuted }]} numberOfLines={1}>
+          Plano PRO ativo • Piloto automático e WhatsApps ilimitados
         </Text>
       </View>
     );
@@ -29,15 +36,17 @@ export function ProBanner({
 
   return (
     <TouchableOpacity
+      activeOpacity={0.85}
       style={[styles.banner, { backgroundColor: colors.proBg }]}
       onPress={onPressUpgrade}
     >
+      <Ionicons name="flash" size={18} color={colors.proGold} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>
-          ⚡ Plano Grátis ({postsUsedToday}/{dailyLimit} disparos hoje)
+          Plano Grátis ({postsUsedToday}/{dailyLimit} disparos hoje)
         </Text>
         <Text style={styles.subtitle}>
-          Desbloqueie múltiplos WhatsApps + Piloto Automático 24h na nuvem
+          Desbloqueie múltiplos WhatsApps e Piloto Automático na nuvem
         </Text>
       </View>
       <View style={[styles.cta, { backgroundColor: colors.proGold }]}>
@@ -48,10 +57,25 @@ export function ProBanner({
 }
 
 const styles = StyleSheet.create({
+  proStrip: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  proStripText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   banner: {
     borderRadius: 12,
     padding: 12,
-    marginBottom: 12,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

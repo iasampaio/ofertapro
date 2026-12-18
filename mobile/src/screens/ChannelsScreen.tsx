@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { Ionicons } from '@expo/vector-icons';
 import { SelectDropdown } from '../components/SelectModal';
 import {
   api,
@@ -40,8 +41,10 @@ export function ChannelsScreen({
 
   const [shopeeAppId, setShopeeAppId] = useState('');
   const [shopeeAppSecret, setShopeeAppSecret] = useState('');
+  const [showShopeeSecret, setShowShopeeSecret] = useState(false);
   const [amazonTag, setAmazonTag] = useState('');
   const [mlTag, setMlTag] = useState('');
+  const [serverOnline, setServerOnline] = useState<boolean | null>(null);
 
   const [waLabel, setWaLabel] = useState('');
   const [waPhone, setWaPhone] = useState('');
@@ -82,6 +85,7 @@ export function ChannelsScreen({
       if (selectedWaIds.length === 0 && settings.whatsappAccounts.length > 0) {
         setSelectedWaIds([settings.whatsappAccounts[0].id]);
       }
+      setServerOnline(true);
     }
   }, [settings]);
 
@@ -298,15 +302,37 @@ export function ChannelsScreen({
     }
   }
 
+  function formatBrPhone(raw: string): string {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 13 && digits.startsWith('55')) {
+      return `+55 (${digits.slice(2, 4)}) ${digits.slice(4, 9)}-${digits.slice(9)}`;
+    }
+    if (digits.length === 12 && digits.startsWith('55')) {
+      return `+55 (${digits.slice(2, 4)}) ${digits.slice(4, 8)}-${digits.slice(8)}`;
+    }
+    if (digits.length === 11) {
+      return `+55 (${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+    }
+    return raw;
+  }
+
+  function formatFriendlyLabel(raw: string): string {
+    return raw
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
   function getNicheLabel(id: NicheId): string {
     const found = NICHES.find((n) => n.id === id);
-    return found ? `${found.icon} ${found.label}` : '🌟 Todos';
+    return found ? found.label : 'Todos';
   }
 
   function getWhatsAppLabel(accountId?: string): string {
     if (!accountId) return '';
     const acc = settings?.whatsappAccounts.find((a) => a.id === accountId);
-    return acc ? `📱 ${acc.label}` : '';
+    return acc ? formatFriendlyLabel(acc.label) : '';
   }
 
   const inputThemeStyle = {
@@ -321,10 +347,10 @@ export function ChannelsScreen({
       contentContainerStyle={{ paddingBottom: 40 }}
     >
       <Text style={[styles.headerTitle, { color: colors.text }]}>
-        ⚙️ WhatsApps, Grupos & APIs
+        Canais, WhatsApps & APIs
       </Text>
       <Text style={[styles.headerSub, { color: colors.textMuted }]}>
-        Conecte vários números de WhatsApp e organize seus grupos por Nicho.
+        Conecte seus números de WhatsApp e organize seus grupos por nicho.
       </Text>
 
       {/* 1. CONECTAR MÚLTIPLOS WHATSAPPS */}
@@ -334,10 +360,13 @@ export function ChannelsScreen({
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          📱 Meus WhatsApps Conectados ({settings?.whatsappAccounts.length || 0})
-        </Text>
-        <Text style={[styles.helperText, { color: colors.textMuted }]}>
+        <View style={styles.sectionHeaderRow}>
+          <Ionicons name="logo-whatsapp" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+            Meus WhatsApps ({settings?.whatsappAccounts.length || 0})
+          </Text>
+        </View>
+        <Text style={[styles.helperText, { color: colors.textMuted, marginTop: 6 }]}>
           Conecte mais de um número para dividir seus grupos por nicho e evitar bloqueios.
         </Text>
 
@@ -346,21 +375,38 @@ export function ChannelsScreen({
             key={acc.id}
             style={[styles.waRow, { borderBottomColor: colors.border }]}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.channelName, { color: colors.text }]}>
-                🟢 {acc.label} — {acc.phoneNumber}
-              </Text>
-              <Text style={[styles.channelMeta, { color: colors.primaryDark }]}>
-                {acc.provider.toUpperCase()} {acc.instanceName ? `• ${acc.instanceName}` : ''}
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={[styles.statusDot, { backgroundColor: colors.success }]} />
+                <Text style={[styles.channelName, { color: colors.text }]}>
+                  {formatFriendlyLabel(acc.label)}
+                </Text>
+              </View>
+              <Text style={[styles.channelMeta, { color: colors.textMuted }]}>
+                Conectado • {formatBrPhone(acc.phoneNumber)}
               </Text>
             </View>
             <TouchableOpacity
-              onPress={async () => {
-                await api.deleteWhatsAppAccount(acc.id);
-                onRefreshSettings();
+              style={[styles.trashBtn, { backgroundColor: colors.dangerSoft }]}
+              onPress={() => {
+                Alert.alert(
+                  'Remover WhatsApp?',
+                  `Deseja desconectar "${formatFriendlyLabel(acc.label)}"?`,
+                  [
+                    { text: 'Cancelar', style: 'cancel' },
+                    {
+                      text: 'Remover',
+                      style: 'destructive',
+                      onPress: async () => {
+                        await api.deleteWhatsAppAccount(acc.id);
+                        onRefreshSettings();
+                      },
+                    },
+                  ]
+                );
               }}
             >
-              <Text style={[styles.deleteText, { color: colors.danger }]}>Remover</Text>
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
             </TouchableOpacity>
           </View>
         ))}
@@ -374,7 +420,7 @@ export function ChannelsScreen({
           placeholderTextColor={colors.textMuted}
           value={waLabel}
           onChangeText={setWaLabel}
-          placeholder="Apelido (Ex: WhatsApp 01 - Casa)"
+          placeholder="Apelido (Ex: WhatsApp Comercial)"
         />
         <TextInput
           style={[styles.input, inputThemeStyle]}
@@ -386,16 +432,22 @@ export function ChannelsScreen({
         />
 
         <TouchableOpacity
-          style={[styles.saveBtn, { backgroundColor: colors.save }]}
+          style={[styles.saveBtn, { backgroundColor: colors.primary }]}
           onPress={handlePairByPhone}
           disabled={pairingLoading}
         >
           {pairingLoading ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <View style={styles.btnInnerRow}>
+              <ActivityIndicator color="#FFFFFF" size="small" />
+              <Text style={styles.primaryBtnText}>Gerando código...</Text>
+            </View>
           ) : (
-            <Text style={styles.primaryBtnText}>
-              ✅ Conectar pelo Número (Gerar Código)
-            </Text>
+            <View style={styles.btnInnerRow}>
+              <Ionicons name="key-outline" size={16} color="#FFFFFF" />
+              <Text style={styles.primaryBtnText}>
+                Conectar pelo Número (Gerar Código)
+              </Text>
+            </View>
           )}
         </TouchableOpacity>
 
@@ -520,15 +572,18 @@ export function ChannelsScreen({
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          📡 Cadastrar Grupo / Status por Nicho
-        </Text>
-        <View style={styles.typeRow}>
+        <View style={styles.sectionHeaderRow}>
+          <Ionicons name="radio-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+            Cadastrar Grupo / Status por Nicho
+          </Text>
+        </View>
+        <View style={[styles.typeRow, { marginTop: 10 }]}>
           {(
             [
-              { id: 'whatsapp_group', label: '📱 Grupo WA' },
-              { id: 'whatsapp_status', label: '🟢 Status WA' },
-              { id: 'telegram', label: '✈️ Telegram' },
+              { id: 'whatsapp_group', label: 'Grupo WA', icon: 'people-outline' },
+              { id: 'whatsapp_status', label: 'Status WA', icon: 'radio-button-on-outline' },
+              { id: 'telegram', label: 'Telegram', icon: 'paper-plane-outline' },
             ] as const
           ).map((t) => {
             const active = channelType === t.id;
@@ -538,12 +593,20 @@ export function ChannelsScreen({
                 style={[
                   styles.typeChip,
                   {
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    gap: 5,
                     borderColor: active ? colors.primary : colors.border,
                     backgroundColor: active ? colors.primarySoft : colors.inputBg,
                   },
                 ]}
                 onPress={() => setChannelType(t.id)}
               >
+                <Ionicons
+                  name={t.icon}
+                  size={14}
+                  color={active ? colors.primaryDark : colors.textMuted}
+                />
                 <Text
                   style={[
                     styles.typeChipText,
@@ -561,13 +624,13 @@ export function ChannelsScreen({
         settings &&
         settings.whatsappAccounts.length > 0 ? (
           <SelectDropdown
-            title="📱 Quais WhatsApps vão postar? (pode marcar vários)"
+            title="Quais WhatsApps vão postar?"
             placeholder="Selecione 1 ou mais WhatsApps..."
             multiSelect
             options={settings.whatsappAccounts.map((acc) => ({
               id: acc.id,
-              label: `📱 ${acc.label}`,
-              subtitle: acc.phoneNumber,
+              label: formatFriendlyLabel(acc.label),
+              subtitle: formatBrPhone(acc.phoneNumber),
             }))}
             selectedIds={selectedWaIds}
             onChange={(ids) => {
@@ -577,12 +640,12 @@ export function ChannelsScreen({
         ) : null}
 
         <SelectDropdown
-          title="🎯 Nichos deste destino (pode marcar vários)"
+          title="Nichos deste destino"
           placeholder="Todos os Nichos"
           multiSelect
           options={NICHES.map((n) => ({
             id: n.id,
-            label: `${n.icon} ${n.label}`,
+            label: n.label,
           }))}
           selectedIds={channelNiches}
           onChange={(ids) => {
@@ -601,24 +664,30 @@ export function ChannelsScreen({
               disabled={loadingGroups}
             >
               {loadingGroups ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <View style={styles.btnInnerRow}>
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <Text style={styles.primaryBtnText}>Buscando grupos...</Text>
+                </View>
               ) : (
-                <Text style={styles.primaryBtnText}>
-                  🔄 Atualizar Meus Grupos do WhatsApp
-                </Text>
+                <View style={styles.btnInnerRow}>
+                  <Ionicons name="refresh" size={16} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>
+                    Atualizar Meus Grupos do WhatsApp
+                  </Text>
+                </View>
               )}
             </TouchableOpacity>
 
             {fetchedGroups.length > 0 ? (
               <SelectDropdown
-                title={`👥 Escolher Grupo do WhatsApp (${fetchedGroups.length} encontrados)`}
+                title={`Escolher Grupo (${fetchedGroups.length} encontrados)`}
                 placeholder="Toque para abrir a lista e salvar um grupo..."
                 options={fetchedGroups.map((g) => ({
                   id: g.id,
-                  label: `👥 ${g.name}`,
+                  label: g.name,
                   subtitle: `${g.participantsCount} participantes`,
                   badge: settings?.channels.some((c) => c.targetId === g.id)
-                    ? '✅ Salvo'
+                    ? 'Salvo'
                     : '+ Salvar',
                 }))}
                 selectedIds={[]}
@@ -627,13 +696,11 @@ export function ChannelsScreen({
                   if (chosen) handleQuickAddGroup(chosen);
                 }}
               />
-            ) : (
+            ) : !loadingGroups ? (
               <Text style={[styles.helperText, { color: colors.textMuted }]}>
-                {loadingGroups
-                  ? 'Buscando seus grupos automaticamente...'
-                  : 'Conecte seu WhatsApp acima e toque em "Atualizar Meus Grupos" para abrir a lista automaticamente.'}
+                Conecte seu WhatsApp acima e toque em "Atualizar Meus Grupos" para carregar sua lista.
               </Text>
-            )}
+            ) : null}
           </View>
         ) : channelType === 'whatsapp_status' ? (
           <View>
@@ -726,12 +793,17 @@ export function ChannelsScreen({
           }}
           onPress={() => setShowSavedGroups((v) => !v)}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
-            📋 Grupos e Status Salvos ({settings?.channels.length || 0})
-          </Text>
-          <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 16 }}>
-            {showSavedGroups ? '▴' : '▾'}
-          </Text>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="list-outline" size={18} color={colors.primary} />
+            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+              Grupos e Status Salvos ({settings?.channels.length || 0})
+            </Text>
+          </View>
+          <Ionicons
+            name={showSavedGroups ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={colors.primary}
+          />
         </TouchableOpacity>
 
         {showSavedGroups ? (
@@ -746,29 +818,39 @@ export function ChannelsScreen({
                     <Text style={[styles.channelName, { color: colors.text }]}>
                       {c.name}
                     </Text>
-                    <Text style={[styles.channelMeta, { color: colors.primaryDark }]}>
-                      {getNicheLabel(c.niche)}{' '}
+                    <Text style={[styles.channelMeta, { color: colors.textMuted }]}>
+                      {getNicheLabel(c.niche)}
                       {c.whatsappAccountId
-                        ? `• ${getWhatsAppLabel(c.whatsappAccountId)}`
+                        ? ` • ${getWhatsAppLabel(c.whatsappAccountId)}`
                         : ''}
                     </Text>
                   </View>
                   <Switch
                     value={c.enabled}
+                    trackColor={{ false: colors.border, true: colors.save }}
+                    thumbColor="#FFFFFF"
                     onValueChange={async (val) => {
                       await api.toggleChannel(c.id, val);
                       onRefreshSettings();
                     }}
                   />
                   <TouchableOpacity
-                    onPress={async () => {
-                      await api.deleteChannel(c.id);
-                      onRefreshSettings();
+                    style={[styles.trashBtn, { backgroundColor: colors.dangerSoft }]}
+                    onPress={() => {
+                      Alert.alert('Excluir destino?', `Remover "${c.name}"?`, [
+                        { text: 'Cancelar', style: 'cancel' },
+                        {
+                          text: 'Excluir',
+                          style: 'destructive',
+                          onPress: async () => {
+                            await api.deleteChannel(c.id);
+                            onRefreshSettings();
+                          },
+                        },
+                      ]);
                     }}
                   >
-                    <Text style={[styles.deleteText, { color: colors.danger }]}>
-                      Excluir
-                    </Text>
+                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
                   </TouchableOpacity>
                 </View>
               ))
@@ -788,9 +870,12 @@ export function ChannelsScreen({
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          🛍️ APIs de Afiliado
-        </Text>
+        <View style={[styles.sectionHeaderRow, { marginBottom: 8 }]}>
+          <Ionicons name="storefront-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+            APIs de Afiliado
+          </Text>
+        </View>
         <Text style={[styles.label, { color: colors.textMuted }]}>
           Shopee Open API — App ID
         </Text>
@@ -805,15 +890,27 @@ export function ChannelsScreen({
         <Text style={[styles.label, { color: colors.textMuted }]}>
           Shopee Open API — Secret
         </Text>
-        <TextInput
-          style={[styles.input, inputThemeStyle]}
-          placeholderTextColor={colors.textMuted}
-          value={shopeeAppSecret}
-          onChangeText={setShopeeAppSecret}
-          placeholder="Sua chave secreta da Shopee"
-          secureTextEntry
-          autoCapitalize="none"
-        />
+        <View style={[styles.secretWrap, inputThemeStyle]}>
+          <TextInput
+            style={[styles.secretInput, { color: colors.text }]}
+            placeholderTextColor={colors.textMuted}
+            value={shopeeAppSecret}
+            onChangeText={setShopeeAppSecret}
+            placeholder="Sua chave secreta da Shopee"
+            secureTextEntry={!showShopeeSecret}
+            autoCapitalize="none"
+          />
+          <TouchableOpacity
+            onPress={() => setShowShopeeSecret((v) => !v)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons
+              name={showShopeeSecret ? 'eye-off-outline' : 'eye-outline'}
+              size={19}
+              color={colors.textMuted}
+            />
+          </TouchableOpacity>
+        </View>
         <Text style={[styles.label, { color: colors.textMuted }]}>
           Tag de Associado Amazon (opcional)
         </Text>
@@ -837,26 +934,79 @@ export function ChannelsScreen({
           autoCapitalize="none"
         />
         <TouchableOpacity
-          style={[styles.saveBtn, { backgroundColor: colors.save }]}
+          style={[styles.saveBtn, { backgroundColor: colors.primary }]}
           onPress={handleSaveCredentials}
         >
-          <Text style={styles.primaryBtnText}>✅ Salvar Credenciais</Text>
+          <View style={styles.btnInnerRow}>
+            <Ionicons name="checkmark-circle-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.primaryBtnText}>Salvar Credenciais</Text>
+          </View>
         </TouchableOpacity>
       </View>
 
-      {/* 5. SERVIDOR NA NUVEM — Oculto para usuários comuns (apenas conta da dona) */}
+      {/* 5. SERVIDOR NA NUVEM — Visual mais discreto + indicador Online/Offline (apenas conta da dona) */}
       {settings?.user?.email?.toLowerCase() === 'iasampaio.2014@gmail.com' ? (
         <View
           style={[
             styles.section,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: colors.border,
+            },
           ]}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            ☁️ Servidor na Nuvem (Admin)
-          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 8,
+            }}
+          >
+            <View style={styles.sectionHeaderRow}>
+              <Ionicons name="cloud-outline" size={17} color={colors.textMuted} />
+              <Text style={[styles.adminTitle, { color: colors.textMuted }]}>
+                Servidor na Nuvem (Admin)
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.statusPill,
+                {
+                  backgroundColor:
+                    serverOnline === false ? colors.dangerSoft : colors.successSoft,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.statusDotSmall,
+                  {
+                    backgroundColor:
+                      serverOnline === false ? colors.danger : colors.success,
+                  },
+                ]}
+              />
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: '800',
+                  color: serverOnline === false ? colors.danger : colors.success,
+                }}
+              >
+                {serverOnline === false ? 'Offline' : 'Online'}
+              </Text>
+            </View>
+          </View>
           <TextInput
-            style={[styles.input, inputThemeStyle]}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholderTextColor={colors.textMuted}
             value={serverUrl}
             onChangeText={setServerUrl}
@@ -864,14 +1014,20 @@ export function ChannelsScreen({
             autoCapitalize="none"
           />
           <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: colors.save }]}
+            style={[
+              styles.outlineBtn,
+              { borderColor: colors.primary },
+            ]}
             onPress={() => {
               setApiBaseUrl(serverUrl);
               onRefreshSettings();
-              Alert.alert('Servidor salvo ✅', serverUrl);
+              Alert.alert('Servidor salvo', serverUrl);
             }}
           >
-            <Text style={styles.primaryBtnText}>✅ Salvar e Conectar Servidor</Text>
+            <Ionicons name="sync-outline" size={15} color={colors.primary} />
+            <Text style={[styles.outlineBtnText, { color: colors.primary }]}>
+              Salvar e Conectar Servidor
+            </Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -892,6 +1048,72 @@ const styles = StyleSheet.create({
   headerSub: {
     fontSize: 13,
     marginBottom: 14,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  btnInnerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusDotSmall: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  trashBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secretWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  secretInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 13,
+  },
+  adminTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  outlineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingVertical: 10,
+  },
+  outlineBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
   },
   section: {
     borderRadius: 14,

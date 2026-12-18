@@ -250,9 +250,7 @@ function MainApp() {
               Oferta<Text style={{ color: colors.primary }}>Pro</Text>
             </Text>
             {settings?.plan === 'pro' ? (
-              <View style={[styles.proPill, { backgroundColor: colors.proGold }]}>
-                <Text style={styles.proPillText}>PRO</Text>
-              </View>
+              <Ionicons name="ribbon" size={16} color={colors.proGold} />
             ) : null}
           </View>
           <Text style={[styles.screenSub, { color: colors.textMuted }]} numberOfLines={1}>
@@ -302,6 +300,50 @@ function MainApp() {
             onPlanChanged={refreshSettings}
           />
         )}
+      </View>
+
+      {/* Barra de Navegação Inferior (4 atalhos para uso fácil com uma mão) */}
+      <View
+        style={[
+          styles.bottomBar,
+          { backgroundColor: colors.tabBg, borderTopColor: colors.border },
+        ]}
+      >
+        {(
+          [
+            { key: 'showcase', label: 'Vitrine', icon: 'flame-outline', activeIcon: 'flame' },
+            { key: 'automation', label: 'Automação', icon: 'flash-outline', activeIcon: 'flash' },
+            { key: 'channels', label: 'Canais', icon: 'settings-outline', activeIcon: 'settings' },
+            { key: 'pro', label: 'PRO', icon: 'ribbon-outline', activeIcon: 'ribbon' },
+          ] as const
+        ).map((tab) => {
+          const active = activeScreen === tab.key;
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              activeOpacity={0.75}
+              style={styles.bottomTab}
+              onPress={() => setActiveScreen(tab.key)}
+            >
+              <Ionicons
+                name={active ? tab.activeIcon : tab.icon}
+                size={21}
+                color={active ? colors.primary : colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.bottomTabLabel,
+                  {
+                    color: active ? colors.primary : colors.textMuted,
+                    fontWeight: active ? '800' : '600',
+                  },
+                ]}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Menu Lateral Retrátil Premium */}
@@ -477,6 +519,22 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    paddingTop: 6,
+    paddingBottom: 6,
+  },
+  bottomTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical: 4,
+  },
+  bottomTabLabel: {
+    fontSize: 11,
   },
   topBar: {
     flexDirection: 'row',

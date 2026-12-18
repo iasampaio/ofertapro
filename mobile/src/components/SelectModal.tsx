@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
 
 export interface SelectOption {
@@ -89,7 +90,12 @@ export function SelectDropdown({
             {summaryText}
           </Text>
         </View>
-        <Text style={[styles.chevron, { color: colors.primary }]}>▾</Text>
+        <Ionicons
+          name="chevron-down"
+          size={17}
+          color={colors.primary}
+          style={{ marginLeft: 8 }}
+        />
       </TouchableOpacity>
 
       <Modal visible={open} animationType="fade" transparent>
@@ -106,10 +112,11 @@ export function SelectDropdown({
               <Text style={[styles.sheetTitle, { color: colors.text }]}>
                 {title}
               </Text>
-              <TouchableOpacity onPress={() => setOpen(false)}>
-                <Text style={[styles.closeIcon, { color: colors.textMuted }]}>
-                  ✕
-                </Text>
+              <TouchableOpacity
+                onPress={() => setOpen(false)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -161,14 +168,31 @@ export function SelectDropdown({
                       </View>
                       {opt.badge ? (
                         <Text
-                          style={[styles.badge, { color: colors.save }]}
+                          style={[
+                            styles.badge,
+                            {
+                              color: opt.badge.includes('Salvo')
+                                ? colors.success
+                                : colors.primary,
+                            },
+                          ]}
                         >
                           {opt.badge}
                         </Text>
                       ) : (
-                        <Text style={{ fontSize: 16 }}>
-                          {active ? (multiSelect ? '☑️' : '●') : multiSelect ? '⬜' : '○'}
-                        </Text>
+                        <Ionicons
+                          name={
+                            multiSelect
+                              ? active
+                                ? 'checkbox'
+                                : 'square-outline'
+                              : active
+                              ? 'radio-button-on'
+                              : 'radio-button-off'
+                          }
+                          size={20}
+                          color={active ? colors.primary : colors.textMuted}
+                        />
                       )}
                     </TouchableOpacity>
                   );
@@ -178,11 +202,12 @@ export function SelectDropdown({
 
             {multiSelect ? (
               <TouchableOpacity
-                style={[styles.confirmBtn, { backgroundColor: colors.save }]}
+                style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
                 onPress={() => setOpen(false)}
               >
+                <Ionicons name="checkmark" size={17} color="#FFFFFF" />
                 <Text style={styles.confirmText}>
-                  ✅ Confirmar ({selectedIds.length})
+                  Confirmar ({selectedIds.length})
                 </Text>
               </TouchableOpacity>
             ) : null}
@@ -199,23 +224,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 8,
   },
   triggerLabel: {
     fontSize: 11,
     fontWeight: '600',
   },
   triggerValue: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     marginTop: 1,
-  },
-  chevron: {
-    fontSize: 18,
-    fontWeight: '800',
-    marginLeft: 8,
   },
   overlay: {
     flex: 1,
@@ -238,13 +258,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   sheetTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
-  },
-  closeIcon: {
-    fontSize: 18,
-    fontWeight: '700',
-    paddingHorizontal: 4,
+    flex: 1,
+    marginRight: 8,
   },
   list: {
     maxHeight: 360,
@@ -276,8 +293,11 @@ const styles = StyleSheet.create({
   confirmBtn: {
     margin: 14,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 11,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   confirmText: {
     color: '#FFFFFF',

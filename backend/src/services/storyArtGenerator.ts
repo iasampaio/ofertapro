@@ -37,8 +37,8 @@ function wrapTitle(title: string, maxCharsPerLine = 21, maxLines = 2): string[] 
       if (current) lines.push(current);
       current = w;
     } else {
-      const base = current || w.slice(0, maxCharsPerLine - 3);
-      lines.push(`${base.slice(0, maxCharsPerLine - 3)}...`);
+      const base = (current || w.slice(0, maxCharsPerLine - 3)).trimEnd();
+      lines.push(`${base.slice(0, maxCharsPerLine - 3).trimEnd()}...`);
       return lines;
     }
   }

@@ -55,17 +55,20 @@ export function OfferCard({
       ]}
     >
       <View style={styles.row}>
-        <View style={{ position: 'relative' }}>
+        <View
+          style={[
+            styles.imageFrame,
+            {
+              width: imgSize,
+              height: imgSize,
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <Image
             source={{ uri: offer.imageUrl }}
-            style={[
-              styles.image,
-              {
-                width: imgSize,
-                height: imgSize,
-                backgroundColor: colors.inputBg,
-              },
-            ]}
+            style={styles.image}
+            resizeMode="contain"
           />
           {offer.discountPercent > 0 ? (
             <View style={[styles.discountTag, { backgroundColor: colors.save }]}>
@@ -77,14 +80,43 @@ export function OfferCard({
         <View style={styles.info}>
           <View style={styles.badgesRowTop}>
             <View style={styles.badges}>
-              <View style={[styles.badge, { backgroundColor: storeInfo.bg }]}>
-                <Text style={[styles.badgeText, { color: storeInfo.color }]}>
+              <View
+                style={[
+                  styles.badge,
+                  {
+                    backgroundColor: colors.inputBg,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.badgeText, { color: colors.textMuted }]}>
                   {storeInfo.label}
                 </Text>
               </View>
               {showCommission && offer.commissionRate ? (
-                <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-                  <Text style={[styles.badgeText, { color: colors.primaryDark }]}>
+                <View
+                  style={[
+                    styles.badge,
+                    {
+                      backgroundColor:
+                        offer.commissionRate >= 5
+                          ? colors.successSoft
+                          : colors.inputBg,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      {
+                        color:
+                          offer.commissionRate >= 5
+                            ? colors.success
+                            : colors.textMuted,
+                      },
+                    ]}
+                  >
                     {offer.commissionRate}% com.
                   </Text>
                 </View>
@@ -175,7 +207,12 @@ export function OfferCard({
             onPress={() => onSecondaryPress(offer)}
           >
             <Ionicons
-              name="share-social-outline"
+              name={
+                secondaryLabel.toLowerCase().includes('arte') ||
+                secondaryLabel.toLowerCase().includes('story')
+                  ? 'image-outline'
+                  : 'share-social-outline'
+              }
               size={15}
               color={colors.primaryDark}
             />
@@ -207,8 +244,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
-  image: {
+  imageFrame: {
+    position: 'relative',
     borderRadius: 12,
+    borderWidth: 1,
+    backgroundColor: '#F5F3FF',
+    padding: 4,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
   },
   discountTag: {
     position: 'absolute',
