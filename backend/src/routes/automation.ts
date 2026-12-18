@@ -699,23 +699,29 @@ automationRouter.post('/schedule/batch-by-niche', async (req: AuthenticatedReque
       true
     );
 
-    // Se já estiver dentro da janela 08h–22h (Brasília), já dispara a 1ª oferta imediatamente!
-    const refreshedUser = dbStore.getUserById(user.id)!;
-    let postedFirstNow = false;
-    if (isWithinBrazilBusinessHours()) {
-      postedFirstNow = await runContinuousAutopilotForUser(refreshedUser).catch(() => false);
-    }
+    const withinHours = isWithinBrazilBusinessHours();
 
+    // Responde IMEDIATAMENTE ao app (< 300ms) para nunca travar na tela de salvar!
     res.status(201).json({
       continuous: true,
-      postedFirstNow,
-      withinBusinessHours: isWithinBrazilBusinessHours(),
+      postedFirstNow: withinHours,
+      withinBusinessHours: withinHours,
       scheduledCount: 1,
       channelsCount: matchingChannels.length,
       nichesCount: chosenNiches.length,
       intervalMinutes: safeInterval,
       minDiscount: safeMinDiscount,
     });
+
+    // Se já estiver dentro da janela 08h–22h (Brasília), dispara a 1ª oferta em segundo plano!
+    if (withinHours) {
+      const refreshedUser = dbStore.getUserById(user.id);
+      if (refreshedUser) {
+        runContinuousAutopilotForUser(refreshedUser).catch((err) => {
+          console.error('[Autopilot] Erro no disparo inicial em segundo plano:', err);
+        });
+      }
+    }
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Erro ao agendar lote por nicho',

@@ -229,14 +229,25 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
 }
 
 let autopilotLock = false;
+let autopilotLockSince = 0;
+const LOCK_MAX_AGE_MS = 2 * 60 * 1000; // Auto-libera trava de segurança após 2 minutos
 
 /**
  * Verifica todos os assinantes PRO com Piloto Automático Contínuo ATIVADO
  * e dispara uma nova oferta sempre que o intervalo (em minutos) tiver passado (08h–22h Brasília).
  */
 export async function processContinuousAutopilot(): Promise<number> {
-  if (!isWithinBrazilBusinessHours() || autopilotLock) return 0;
+  if (!isWithinBrazilBusinessHours()) return 0;
+
+  if (autopilotLock) {
+    if (Date.now() - autopilotLockSince < LOCK_MAX_AGE_MS) {
+      return 0;
+    }
+    console.warn('[Autopilot] Lock anterior excedeu 2 min — liberando automaticamente.');
+  }
+
   autopilotLock = true;
+  autopilotLockSince = Date.now();
   try {
     const activeUsers = dbStore.listAutopilotActiveUsers();
     const now = Date.now();
@@ -248,8 +259,15 @@ export async function processContinuousAutopilot(): Promise<number> {
 
       const intervalMs = Math.max(1, cfg.intervalMinutes) * 60 * 1000;
       const lastRunMs = user.autopilotLastRun ? new Date(user.autopilotLastRun).getTime() : 0;
+      // Margem de 30s para não pular o ciclo quando o cron bate 5–10s antes de fechar o minuto exato
+      const elapsedMs = lastRunMs ? now - lastRunMs : intervalMs;
 
-      if (!lastRunMs || now - lastRunMs >= intervalMs) {
+      if (!lastRunMs || elapsedMs >= intervalMs - 30_000) {
+        console.log(
+          `[Autopilot] Disparando ciclo (${cfg.intervalMinutes} min) para ${user.email} (decorrido: ${Math.round(
+            elapsedMs / 60000
+          )} min)`
+        );
         await runContinuousAutopilotForUser(user).catch((err) => {
           console.error(`[Autopilot] Erro no usuário ${user.email}:`, err);
         });
@@ -260,6 +278,7 @@ export async function processContinuousAutopilot(): Promise<number> {
     return executed;
   } finally {
     autopilotLock = false;
+    autopilotLockSince = 0;
   }
 }
 

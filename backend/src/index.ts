@@ -51,9 +51,21 @@ async function bootstrap() {
     res.redirect('/health');
   });
 
+  let lastEvoPingAt = 0;
   app.get('/health', (_req, res) => {
     // Dispara verificação do Piloto Automático sempre que o cron-job.org bater no /health
     processContinuousAutopilot().catch(() => {});
+
+    // Mantém a Evolution API acordada 24h automaticamente a cada 4 min (evita cold start/502 no Status!)
+    const now = Date.now();
+    if (now - lastEvoPingAt >= 4 * 60 * 1000) {
+      lastEvoPingAt = now;
+      const evoUrl = (
+        process.env.EVOLUTION_API_URL || 'https://evolution-diva-2.onrender.com'
+      ).replace(/\/+$/, '');
+      fetch(`${evoUrl}/`, { method: 'GET' }).catch(() => {});
+    }
+
     res.json({
       status: 'ok',
       service: 'OfertaPro Cloud API (Multi-Usuário + Neon Sync)',
