@@ -626,6 +626,113 @@ export async function listEvolutionGroups(
 }
 
 /**
+ * Envia imagem (arte 9:16 via URL pública HTTPS) para um Grupo do WhatsApp (@g.us)
+ * usando Evolution API v2.3.8 (evita o erro "Aguardando mensagem" causado por
+ * dessincronização de chaves criptográficas do Baileys embutido).
+ */
+export async function sendEvolutionGroupMedia(params: {
+  groupJid: string;
+  imageUrl: string;
+  caption: string;
+  storyArtBuffer?: Buffer;
+  apiUrl?: string;
+  apiKey?: string;
+  instanceName?: string;
+  ownPhoneNumber?: string;
+}): Promise<{ success: boolean; message: string; instanceName?: string }> {
+  const baseUrl = (params.apiUrl || DEFAULT_EVOLUTION_URL).replace(/\/+$/, '');
+  const apiKey = (params.apiKey || DEFAULT_EVOLUTION_APIKEY).trim();
+
+  const resolved = await resolveEvolutionInstance(
+    baseUrl,
+    apiKey,
+    params.instanceName,
+    params.ownPhoneNumber
+  );
+  if (!resolved) {
+    return {
+      success: false,
+      message: 'Instância não encontrada na Evolution API.',
+    };
+  }
+
+  let publicImageUrl = params.imageUrl?.trim() || '';
+  if (params.storyArtBuffer && params.storyArtBuffer.length > 0) {
+    publicImageUrl = registerPublicStoryArt(params.storyArtBuffer);
+  }
+  if (!publicImageUrl.startsWith('https://')) {
+    return {
+      success: false,
+      message: 'Imagem do Grupo precisa ser uma URL pública HTTPS válida.',
+      instanceName: resolved.instanceName,
+    };
+  }
+
+  const endpoint = `${baseUrl}/message/sendMedia/${encodeURIComponent(
+    resolved.instanceName
+  )}`;
+  const body = {
+    number: params.groupJid,
+    mediatype: 'image',
+    mimetype: 'image/jpeg',
+    caption: params.caption,
+    media: publicImageUrl,
+    fileName: 'oferta.jpg',
+  };
+
+  let lastError = 'Falha ao enviar mídia no grupo via Evolution API.';
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: apiKey,
+          },
+          body: JSON.stringify(body),
+        },
+        REQUEST_TIMEOUT_MS
+      );
+
+      if (res.ok) {
+        return {
+          success: true,
+          message: `Enviado no grupo via Evolution (${resolved.instanceName})!`,
+          instanceName: resolved.instanceName,
+        };
+      }
+
+      const errText = await res.text().catch(() => '');
+      lastError = `Evolution Grupo HTTP ${res.status}: ${errText.slice(0, 220)}`;
+      console.warn(
+        `[EvolutionGroup] Tentativa ${attempt}/${MAX_ATTEMPTS} falhou: ${lastError}`
+      );
+    } catch (err) {
+      lastError =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Timeout de 45s ao enviar no grupo pela Evolution API'
+          : err instanceof Error
+          ? err.message
+          : String(err);
+      console.warn(`[EvolutionGroup] Tentativa ${attempt} erro: ${lastError}`);
+    }
+
+    if (attempt < MAX_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+
+  return {
+    success: false,
+    message: lastError,
+    instanceName: resolved.instanceName,
+  };
+}
+
+/**
  * Remove uma instância criada automaticamente pelo app ("ofertapro_*") ao desconectar.
  */
 export async function deleteEvolutionInstance(

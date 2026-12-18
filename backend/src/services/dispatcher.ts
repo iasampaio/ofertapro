@@ -2,6 +2,7 @@ import { DistributionChannel, Offer, WhatsAppAccount } from '../types';
 import { renderStatusCaption } from './copyGenerator';
 import {
   registerPublicStoryArt,
+  sendEvolutionGroupMedia,
   sendEvolutionWhatsAppStatus,
 } from './evolutionStatus';
 import { generateOfferStoryArtBuffer } from './storyArtGenerator';
@@ -66,7 +67,45 @@ async function sendViaWhatsAppAccount(
   caption: string,
   storyArtBuffer?: Buffer
 ): Promise<DispatchResult> {
+  // 1. Evolution API v2.3.8 explícita: envia grupo com arte 9:16 via URL pública HTTPS (zero "Aguardando mensagem")
+  if (account.provider === 'evolution_webhook') {
+    const evoRes = await sendEvolutionGroupMedia({
+      groupJid: channel.targetId,
+      imageUrl: offer.imageUrl,
+      caption,
+      storyArtBuffer,
+      apiUrl: account.apiUrl || undefined,
+      apiKey: account.apiToken || undefined,
+      instanceName: account.instanceName || undefined,
+      ownPhoneNumber: account.phoneNumber,
+    });
+    return {
+      channelId: channel.id,
+      channelName: `${channel.name} (${account.label})`,
+      success: evoRes.success,
+      message: evoRes.message,
+    };
+  }
+
+  // 2. Contas baileys_native: tenta primeiro via Evolution API v2.3.8 se o mesmo número estiver aberto lá
+  // (evita conflito de chaves criptográficas / "Aguardando mensagem" nos grupos!)
   if (account.provider === 'baileys_native' || (!account.apiUrl && account.provider !== 'cloud_api')) {
+    const evoRes = await sendEvolutionGroupMedia({
+      groupJid: channel.targetId,
+      imageUrl: offer.imageUrl,
+      caption,
+      storyArtBuffer,
+      ownPhoneNumber: account.phoneNumber,
+    });
+    if (evoRes.success) {
+      return {
+        channelId: channel.id,
+        channelName: `${channel.name} (${account.label})`,
+        success: true,
+        message: evoRes.message,
+      };
+    }
+
     const res = await sendBaileysImage(
       account.id,
       account.phoneNumber,
@@ -127,7 +166,7 @@ async function sendViaWhatsAppAccount(
     };
   }
 
-  // Evolution API / Z-API / Webhook na nuvem (suporta envio direto para grupos `@g.us`)
+  // Z-API / Webhook genérico na nuvem
   const baseUrl = account.apiUrl.replace(/\/+$/, '');
   if (!baseUrl) {
     return {
@@ -138,10 +177,7 @@ async function sendViaWhatsAppAccount(
     };
   }
 
-  const endpoint =
-    account.provider === 'evolution_webhook' && account.instanceName
-      ? `${baseUrl}/message/sendMedia/${encodeURIComponent(account.instanceName)}`
-      : baseUrl;
+  const endpoint = baseUrl;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (account.apiToken) {
@@ -155,20 +191,12 @@ async function sendViaWhatsAppAccount(
       ? registerPublicStoryArt(storyArtBuffer)
       : offer.imageUrl;
 
-  const payload =
-    account.provider === 'evolution_webhook'
-      ? {
-          number: channel.targetId,
-          mediatype: 'image',
-          media: mediaUrl,
-          caption,
-        }
-      : {
-          phone: channel.targetId,
-          image: mediaUrl,
-          caption,
-          link: offer.affiliateUrl,
-        };
+  const payload = {
+    phone: channel.targetId,
+    image: mediaUrl,
+    caption,
+    link: offer.affiliateUrl,
+  };
 
   const res = await fetch(endpoint, {
     method: 'POST',
