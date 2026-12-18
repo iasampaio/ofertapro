@@ -7,6 +7,7 @@ export interface ThemeColors {
   primaryHover: string;
   primaryDark: string;
   primarySoft: string;
+  primaryAccent: string;
   lilac: string;
   secondary: string;
   background: string;
@@ -50,6 +51,7 @@ export const DARK_COLORS: ThemeColors = {
   primaryHover: '#6D28D9', // --brand-primary-hover
   primaryDark: '#C4B5FD', // --brand-text
   primarySoft: 'rgba(139, 92, 246, 0.16)', // --brand-soft
+  primaryAccent: '#A78BFA', // --brand-accent
   lilac: '#A78BFA', // --brand-accent
   secondary: '#6D28D9',
 
@@ -92,6 +94,7 @@ export const LIGHT_COLORS: ThemeColors = {
   primaryHover: '#5B21B6', // --brand-primary-hover
   primaryDark: '#5B21B6', // --brand-text
   primarySoft: 'rgba(124, 58, 237, 0.10)', // --brand-soft
+  primaryAccent: '#7C3AED', // --brand-accent
   lilac: '#7C3AED', // --brand-accent
   secondary: '#5B21B6',
 

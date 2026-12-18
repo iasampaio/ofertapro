@@ -580,10 +580,12 @@ export function SearchGeneratorScreen({
           <SelectDropdown
             title="Nichos"
             placeholder="Todos"
+            leadingIcon="layers-outline"
+            leadingIconColor="#F59E0B"
             multiSelect
             options={NICHES.map((n) => ({
               id: n.id,
-              label: `${n.icon} ${n.label}`,
+              label: n.label,
             }))}
             selectedIds={selectedNiches}
             onChange={(ids) => {
@@ -595,6 +597,8 @@ export function SearchGeneratorScreen({
           <SelectDropdown
             title="Plataformas"
             placeholder="Todas"
+            leadingIcon="storefront-outline"
+            leadingIconColor={colors.primaryAccent}
             multiSelect
             options={PLATFORM_OPTIONS}
             selectedIds={selectedStores}
@@ -660,7 +664,7 @@ export function SearchGeneratorScreen({
           <View
             style={{
               flex: 1,
-              backgroundColor: colors.inputBg,
+              backgroundColor: colors.elevated,
               borderRadius: 10,
               paddingVertical: 8,
               paddingHorizontal: 8,
@@ -723,15 +727,18 @@ export function SearchGeneratorScreen({
                 lineHeight: 20,
                 fontWeight: '900',
                 fontVariant: ['tabular-nums'],
-                color: settings?.autopilotEnabled ? colors.lilac : colors.textMuted,
+                color: settings?.autopilotEnabled ? '#34D399' : colors.textMuted,
               }}
               numberOfLines={1}
             >
               {getNextRunLabel()}
             </Text>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted, marginTop: 2 }}>
-              Próximo envio
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
+              <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+              <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>
+                Próximo envio
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -748,7 +755,7 @@ export function SearchGeneratorScreen({
                 gap: 6,
                 backgroundColor: 'transparent',
                 borderWidth: 1.5,
-                borderColor: colors.primary,
+                borderColor: colors.borderActive,
               },
             ]}
             onPress={handleOpenAutopilot}
@@ -770,7 +777,7 @@ export function SearchGeneratorScreen({
                   flexDirection: 'row',
                   justifyContent: 'center',
                   gap: 6,
-                  backgroundColor: colors.save,
+                  backgroundColor: '#059669',
                 },
               ]}
               onPress={handleTestAutopilotNow}
@@ -780,7 +787,7 @@ export function SearchGeneratorScreen({
                 <ActivityIndicator size="small" color={colors.onSolid} />
               ) : (
                 <>
-                  <Ionicons name="paper-plane-outline" size={15} color={colors.onSolid} />
+                  <Ionicons name="send-outline" size={15} color={colors.onSolid} />
                   <Text style={[styles.batchBtnText, { color: colors.onSolid }]}>
                     Postar Agora
                   </Text>

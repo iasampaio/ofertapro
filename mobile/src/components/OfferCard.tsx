@@ -22,6 +22,19 @@ interface OfferCardProps {
   onToggleFavorite?: (offer: Offer) => void;
 }
 
+function truncateByWords(text: string, maxChars = 62): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const words = clean.split(' ');
+  let out = '';
+  for (const w of words) {
+    const candidate = out ? `${out} ${w}` : w;
+    if (candidate.length > maxChars - 1) break;
+    out = candidate;
+  }
+  return `${(out || clean.slice(0, maxChars - 1)).replace(/[,;:\-–—/\s]+$/, '')}…`;
+}
+
 export function OfferCard({
   offer,
   primaryLabel,
@@ -32,11 +45,12 @@ export function OfferCard({
   isFavorite = false,
   onToggleFavorite,
 }: OfferCardProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
-  const imgSize = isCompact ? 82 : 98;
+  const imgSize = isCompact ? 84 : 98;
   const storeInfo = STORE_META[offer.store];
+  const displayTitle = truncateByWords(offer.title, 62);
 
   const savings =
     offer.originalPrice && offer.originalPrice > offer.price
@@ -70,7 +84,7 @@ export function OfferCard({
           <Image
             source={{ uri: offer.imageUrl }}
             style={styles.image}
-            resizeMode="contain"
+            resizeMode="cover"
           />
           {offer.discountPercent > 0 ? (
             <View style={[styles.discountTag, { backgroundColor: colors.dealSolid }]}>
@@ -100,12 +114,16 @@ export function OfferCard({
                 <View
                   style={[
                     styles.badge,
-                    {
-                      backgroundColor:
-                        offer.commissionRate >= 2
-                          ? colors.successSoft
-                          : colors.elevated,
-                    },
+                    styles.commissionPill,
+                    offer.commissionRate >= 2
+                      ? {
+                          backgroundColor: colors.successSoft,
+                          borderColor: 'rgba(16, 185, 129, 0.3)',
+                        }
+                      : {
+                          backgroundColor: isDark ? '#1D162F' : colors.elevated,
+                          borderColor: isDark ? '#332750' : colors.border,
+                        },
                   ]}
                 >
                   <Text
@@ -115,7 +133,9 @@ export function OfferCard({
                         fontVariant: ['tabular-nums'],
                         color:
                           offer.commissionRate >= 2
-                            ? colors.success
+                            ? colors.save
+                            : isDark
+                            ? '#94A3B8'
                             : colors.textMuted,
                       },
                     ]}
@@ -127,7 +147,7 @@ export function OfferCard({
               {offer.rating ? (
                 <View style={styles.metaPill}>
                   <Ionicons name="star" size={11} color="#F59E0B" />
-                  <Text style={[styles.metaText, { color: colors.textMuted }]}>
+                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>
                     {offer.rating.toFixed(1)}
                   </Text>
                 </View>
@@ -155,20 +175,20 @@ export function OfferCard({
             ]}
             numberOfLines={2}
           >
-            {offer.title}
+            {displayTitle}
           </Text>
 
           <View style={styles.priceRow}>
             <Text
               style={[
                 styles.price,
-                { color: colors.primary, fontSize: isCompact ? 17 : 19 },
+                { color: colors.text, fontSize: isCompact ? 17 : 19 },
               ]}
             >
               R$ {offer.price.toFixed(2).replace('.', ',')}
             </Text>
             {offer.originalPrice ? (
-              <Text style={[styles.originalPrice, { color: colors.textMuted }]}>
+              <Text style={[styles.originalPrice, { color: isDark ? '#64748B' : colors.textMuted }]}>
                 R$ {offer.originalPrice.toFixed(2).replace('.', ',')}
               </Text>
             ) : null}
@@ -258,26 +278,25 @@ const styles = StyleSheet.create({
     position: 'relative',
     borderRadius: 12,
     borderWidth: 1,
-    backgroundColor: '#F5F3FF',
-    padding: 4,
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
   },
   image: {
     width: '100%',
     height: '100%',
-    borderRadius: 8,
+    borderRadius: 11,
   },
   discountTag: {
     position: 'absolute',
-    top: 6,
-    left: 6,
-    paddingHorizontal: 6,
+    top: 5,
+    left: 5,
+    paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 6,
   },
   discountTagText: {
     color: '#FFFFFF',
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
   },
@@ -304,6 +323,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
   },
+  commissionPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+  },
   badgeText: {
     fontSize: 10,
     fontWeight: '800',
@@ -316,6 +340,7 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 11,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   title: {
     fontWeight: '700',

@@ -25,6 +25,8 @@ interface SelectModalProps {
   multiSelect?: boolean;
   onChange: (ids: string[]) => void;
   emptyMessage?: string;
+  leadingIcon?: keyof typeof Ionicons.glyphMap;
+  leadingIconColor?: string;
 }
 
 export function SelectDropdown({
@@ -35,6 +37,8 @@ export function SelectDropdown({
   multiSelect = false,
   onChange,
   emptyMessage = 'Nenhuma opção disponível.',
+  leadingIcon,
+  leadingIconColor,
 }: SelectModalProps) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -83,12 +87,21 @@ export function SelectDropdown({
           <Text style={[styles.triggerLabel, { color: colors.textMuted }]}>
             {title}
           </Text>
-          <Text
-            style={[styles.triggerValue, { color: colors.text }]}
-            numberOfLines={1}
-          >
-            {summaryText}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            {leadingIcon ? (
+              <Ionicons
+                name={leadingIcon}
+                size={14}
+                color={leadingIconColor || colors.primary}
+              />
+            ) : null}
+            <Text
+              style={[styles.triggerValue, { color: colors.text, flex: 1 }]}
+              numberOfLines={1}
+            >
+              {summaryText}
+            </Text>
+          </View>
         </View>
         <Ionicons
           name="chevron-down"

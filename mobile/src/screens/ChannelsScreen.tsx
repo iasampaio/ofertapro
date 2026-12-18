@@ -321,7 +321,15 @@ export function ChannelsScreen({
       .replace(/[_-]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .replace(/\bWhatsapp\b/gi, 'WhatsApp');
+  }
+
+  function formatPhoneInput(raw: string): string {
+    const d = raw.replace(/\D/g, '').slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   }
 
   function getNicheLabel(id: NicheId): string {
@@ -344,7 +352,7 @@ export function ChannelsScreen({
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={{ paddingBottom: 56 }}
     >
       <Text style={[styles.headerTitle, { color: colors.text }]}>
         Canais, WhatsApps & APIs
@@ -390,8 +398,8 @@ export function ChannelsScreen({
               style={[styles.trashBtn, { backgroundColor: colors.dangerSoft }]}
               onPress={() => {
                 Alert.alert(
-                  'Remover WhatsApp?',
-                  `Deseja desconectar "${formatFriendlyLabel(acc.label)}"?`,
+                  'Desconectar WhatsApp?',
+                  `Tem certeza que deseja desconectar "${formatFriendlyLabel(acc.label)}"?`,
                   [
                     { text: 'Cancelar', style: 'cancel' },
                     {
@@ -426,9 +434,10 @@ export function ChannelsScreen({
           style={[styles.input, inputThemeStyle]}
           placeholderTextColor={colors.textMuted}
           value={waPhone}
-          onChangeText={setWaPhone}
-          placeholder="Número com DDD (Ex: 11999998888)"
+          onChangeText={(txt) => setWaPhone(formatPhoneInput(txt))}
+          placeholder="Número com DDD (Ex: (11) 99999-8888)"
           keyboardType="phone-pad"
+          maxLength={15}
         />
 
         <TouchableOpacity
@@ -488,11 +497,22 @@ export function ChannelsScreen({
         ) : null}
 
         <TouchableOpacity
-          style={{ marginTop: 12, alignItems: 'center' }}
+          style={{
+            marginTop: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
           onPress={() => setShowAdvancedWa((v) => !v)}
         >
-          <Text style={[styles.label, { color: colors.primary }]}>
-            {showAdvancedWa ? '▲ Ocultar' : '⚙️ Configurar'} API própria (avançado)
+          <Ionicons
+            name={showAdvancedWa ? 'chevron-up' : 'settings-outline'}
+            size={15}
+            color="#A78BFA"
+          />
+          <Text style={[styles.label, { color: colors.primaryAccent, marginBottom: 0 }]}>
+            {showAdvancedWa ? 'Ocultar API própria (avançado)' : 'Configurar API própria (avançado)'}
           </Text>
         </TouchableOpacity>
 
@@ -654,11 +674,11 @@ export function ChannelsScreen({
         />
 
         {channelType === 'whatsapp_group' ? (
-          <View style={{ marginBottom: 4 }}>
+          <View style={{ marginBottom: 12 }}>
             <TouchableOpacity
               style={[
                 styles.saveBtn,
-                { backgroundColor: colors.primary, marginBottom: 10 },
+                { backgroundColor: colors.primary, marginBottom: 12 },
               ]}
               onPress={() => handleFetchWhatsAppGroups(false)}
               disabled={loadingGroups}

@@ -130,21 +130,48 @@ export async function runContinuousAutopilotForUser(user: UserRecord): Promise<b
     }
   }
 
-  // Filtra pelo desconto mínimo e evita repetir ofertas recentes
+  // Filtra pelo desconto mínimo, comissão estimada >= R$ 1,00 e evita repetir ofertas recentes
   // (na Lomadee muitos produtos reais vêm sem preço "de", então permitimos como fallback)
+  const MIN_COMMISSION_BRL = 1.0;
+  const estimatedCommissionBrl = (o: (typeof searchRes.offers)[number]) =>
+    o.commissionRate && o.commissionRate > 0 ? o.price * (o.commissionRate / 100) : MIN_COMMISSION_BRL;
+  const hasGoodCommission = (o: (typeof searchRes.offers)[number]) =>
+    estimatedCommissionBrl(o) >= MIN_COMMISSION_BRL;
+
   let offer = undefined as (typeof searchRes.offers)[number] | undefined;
 
+  // 1ª passada: prioriza ofertas inéditas com desconto mínimo E comissão estimada >= R$ 1,00
   for (const targetStore of orderedStores) {
     const storeOffers = searchRes.offers.filter((o) => o.store === targetStore);
-    const freshEligible = storeOffers.find(
+    const freshHighCommission = storeOffers.find(
       (o) =>
         (o.discountPercent >= cfg.minDiscount ||
           (o.store === 'lomadee' && o.discountPercent === 0)) &&
+        hasGoodCommission(o) &&
         !user.autopilotPostedIds.includes(o.id)
     );
-    if (freshEligible) {
-      offer = freshEligible;
+    if (freshHighCommission) {
+      offer = freshHighCommission;
       break;
+    }
+  }
+
+  // 2ª passada (fallback): se nenhuma atingiu R$ 1,00, escolhe a inédita com maior comissão estimada
+  if (!offer) {
+    for (const targetStore of orderedStores) {
+      const storeOffers = searchRes.offers
+        .filter(
+          (o) =>
+            o.store === targetStore &&
+            (o.discountPercent >= cfg.minDiscount ||
+              (o.store === 'lomadee' && o.discountPercent === 0)) &&
+            !user.autopilotPostedIds.includes(o.id)
+        )
+        .sort((a, b) => estimatedCommissionBrl(b) - estimatedCommissionBrl(a));
+      if (storeOffers[0]) {
+        offer = storeOffers[0];
+        break;
+      }
     }
   }
 

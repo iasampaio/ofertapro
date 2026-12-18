@@ -18,12 +18,12 @@ interface ProPlanScreenProps {
 }
 
 const PRO_BENEFITS = [
-  'Piloto Automático contínuo na nuvem (08h às 22h)',
-  'Vários números de WhatsApp conectados juntos',
-  'Grupos ilimitados + Artes 9:16 com seu @ na marca',
-  'Busca multi-loja (Shopee, Lomadee e grandes lojas)',
+  'Piloto Automático na nuvem (08h às 22h)',
+  'Múltiplos números de WhatsApp simultâneos',
+  'Grupos ilimitados e artes 9:16 com seu @',
+  'Busca multi-loja (Shopee, Lomadee, Mercado Livre e Amazon)',
   'Legendas profissionais de alta conversão',
-  'Experiência limpa sem anúncios no app',
+  'Zero anúncios em todo o aplicativo',
 ];
 
 export function ProPlanScreen({ currentPlan, onPlanChanged }: ProPlanScreenProps) {
@@ -85,7 +85,7 @@ export function ProPlanScreen({ currentPlan, onPlanChanged }: ProPlanScreenProps
         </Text>
         {PRO_BENEFITS.map((item) => (
           <View key={item} style={styles.benefitRow}>
-            <Ionicons name="checkmark-circle" size={17} color={colors.primary} />
+            <Ionicons name="checkmark-circle-outline" size={18} color={colors.primaryAccent} />
             <Text style={[styles.benefit, { color: colors.text }]}>{item}</Text>
           </View>
         ))}
@@ -107,8 +107,8 @@ export function ProPlanScreen({ currentPlan, onPlanChanged }: ProPlanScreenProps
           onPress={() => setSelectedCycle('monthly')}
         >
           <View style={styles.planBadgeSlot} />
-          <Text style={[styles.planName, { color: colors.text }]}>Mensal</Text>
-          <Text style={[styles.planPrice, { color: colors.primary }]}>R$ 29,90</Text>
+          <Text style={[styles.planName, { color: colors.textSecondary }]}>Mensal</Text>
+          <Text style={[styles.planPrice, { color: colors.text }]}>R$ 29,90</Text>
           <Text style={[styles.planDesc, { color: colors.textMuted }]}>
             cobrado por mês
           </Text>
@@ -118,9 +118,10 @@ export function ProPlanScreen({ currentPlan, onPlanChanged }: ProPlanScreenProps
           activeOpacity={0.82}
           style={[
             styles.planBox,
+            styles.annualBox,
             {
               backgroundColor:
-                selectedCycle === 'yearly' ? colors.primarySoft : colors.card,
+                selectedCycle === 'yearly' ? colors.card : colors.card,
               borderColor:
                 selectedCycle === 'yearly' ? colors.primary : colors.border,
             },
@@ -128,14 +129,14 @@ export function ProPlanScreen({ currentPlan, onPlanChanged }: ProPlanScreenProps
           onPress={() => setSelectedCycle('yearly')}
         >
           <View style={styles.planBadgeSlot}>
-            <View style={[styles.saveTag, { backgroundColor: colors.save }]}>
+            <View style={[styles.saveTag, { backgroundColor: colors.success }]}>
               <Text style={styles.saveTagText}>ECONOMIZE 30%</Text>
             </View>
           </View>
-          <Text style={[styles.planName, { color: colors.text }]}>Anual</Text>
-          <Text style={[styles.planPrice, { color: colors.primary }]}>R$ 249,90</Text>
-          <Text style={[styles.planDesc, { color: colors.textMuted }]}>
-            R$ 20,82/mês
+          <Text style={[styles.planName, { color: colors.textSecondary }]}>Anual</Text>
+          <Text style={[styles.planPrice, { color: colors.text }]}>R$ 249,90</Text>
+          <Text style={[styles.planDesc, { color: colors.primaryAccent }]}>
+            Equivale a R$ 20,82/mês
           </Text>
         </TouchableOpacity>
       </View>
@@ -254,11 +255,18 @@ const styles = StyleSheet.create({
   },
   planBox: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 14,
-    borderWidth: 2,
+    borderWidth: 1.5,
     alignItems: 'center',
+  },
+  annualBox: {
+    shadowColor: '#7C3AED',
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   planBadgeSlot: {
     height: 22,
@@ -281,13 +289,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   planPrice: {
-    fontSize: 21,
-    fontWeight: '900',
+    fontSize: 22,
+    fontWeight: '800',
     marginVertical: 4,
+    fontVariant: ['tabular-nums'],
   },
   planDesc: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   ctaBtn: {
     flexDirection: 'row',

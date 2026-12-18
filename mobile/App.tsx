@@ -311,9 +311,9 @@ function MainApp() {
       >
         {(
           [
-            { key: 'showcase', label: 'Vitrine', icon: 'flame-outline', activeIcon: 'flame' },
+            { key: 'showcase', label: 'Vitrine', icon: 'grid-outline', activeIcon: 'grid' },
             { key: 'automation', label: 'Automação', icon: 'flash-outline', activeIcon: 'flash' },
-            { key: 'channels', label: 'Canais', icon: 'settings-outline', activeIcon: 'settings' },
+            { key: 'channels', label: 'Canais', icon: 'chatbox-ellipses-outline', activeIcon: 'chatbox-ellipses' },
             { key: 'pro', label: 'PRO', icon: 'ribbon-outline', activeIcon: 'ribbon' },
           ] as const
         ).map((tab) => {

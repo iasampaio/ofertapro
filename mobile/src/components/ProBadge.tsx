@@ -23,11 +23,14 @@ export function ProBanner({
       <View
         style={[
           styles.proStrip,
-          { backgroundColor: colors.card, borderColor: colors.border },
+          {
+            backgroundColor: 'rgba(217, 119, 6, 0.12)',
+            borderColor: 'rgba(245, 158, 11, 0.25)',
+          },
         ]}
       >
-        <Ionicons name="ribbon" size={14} color={colors.proGold} />
-        <Text style={[styles.proStripText, { color: colors.textMuted }]} numberOfLines={1}>
+        <Ionicons name="ribbon" size={16} color="#F59E0B" />
+        <Text style={[styles.proStripText, { color: '#F59E0B' }]} numberOfLines={1}>
           Plano PRO ativo • Piloto automático e WhatsApps ilimitados
         </Text>
       </View>
@@ -58,19 +61,19 @@ export function ProBanner({
 
 const styles = StyleSheet.create({
   proStrip: {
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   proStripText: {
     flex: 1,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   banner: {
     borderRadius: 12,
