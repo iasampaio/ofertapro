@@ -26,8 +26,9 @@ const PUBLIC_API_BASE_URL = (
 const REQUEST_TIMEOUT_MS = 45_000; // Timeout de 45 segundos por lote
 const MAX_ATTEMPTS = 2; // Até 2 tentativas por lote
 const RETRY_DELAY_MS = 5_000; // Pausa de 5 segundos entre tentativas
-const BATCH_SIZE = 100; // Lotes de 100 contatos (entrega p/ 100% dos contatos sem estourar timeout de allContacts: true)
-const BATCH_PAUSE_MS = 4_000; // Pausa de 4s entre lotes para não sobrecarregar a Evolution API no Render Free
+const FIRST_BATCH_SIZE = 15; // Lote 1 relâmpago (próprio número + 14 mais recentes) -> aparece no Status em ~5s!
+const BATCH_SIZE = 50; // Lotes seguintes ágeis de 50 contatos (mais rápido e sem risco de timeout)
+const BATCH_PAUSE_MS = 2_000; // Pausa curta de 2s entre lotes em segundo plano
 
 // Cache temporário em memória para servir a arte 9:16 via URL pública HTTPS (NUNCA Base64)
 interface StoredArt {
@@ -417,9 +418,10 @@ export async function sendEvolutionWhatsAppStatus(
     resolved.instanceName
   )}`;
 
-  // Divide TODOS os contatos em lotes leves de 100 (evita timeout de allContacts: true)
+  // Lote 1 relâmpago (15 contatos = ~5s p/ aparecer na hora!) + lotes seguintes de 50 p/ 100% dos contatos
   const batches: string[][] = [];
-  for (let i = 0; i < allStatusJids.length; i += BATCH_SIZE) {
+  batches.push(allStatusJids.slice(0, FIRST_BATCH_SIZE));
+  for (let i = FIRST_BATCH_SIZE; i < allStatusJids.length; i += BATCH_SIZE) {
     batches.push(allStatusJids.slice(i, i + BATCH_SIZE));
   }
 

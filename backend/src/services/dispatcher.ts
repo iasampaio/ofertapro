@@ -407,7 +407,7 @@ export async function dispatchToChannels(
 
   if (statusChannels.length > 0) {
     if (groupAndOtherChannels.length > 0) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
     for (const stChannel of statusChannels) {
       if (stChannel.whatsappAccountId) {
@@ -432,7 +432,7 @@ export async function dispatchToChannels(
     }
 
     if (usedAccounts.size > 0) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await new Promise((resolve) => setTimeout(resolve, 500));
       const statusCaption = renderStatusCaption(offer);
       for (const acc of usedAccounts.values()) {
         try {
