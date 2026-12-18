@@ -7,6 +7,13 @@ const DEFAULT_EVOLUTION_URL = (
 const DEFAULT_EVOLUTION_APIKEY =
   process.env.EVOLUTION_API_KEY || 'diva_secreta_2026';
 
+export function getDefaultEvolutionConfig(): { baseUrl: string; apiKey: string } {
+  return {
+    baseUrl: DEFAULT_EVOLUTION_URL,
+    apiKey: DEFAULT_EVOLUTION_APIKEY,
+  };
+}
+
 const DEFAULT_EVOLUTION_INSTANCE =
   process.env.EVOLUTION_INSTANCE_NAME || '';
 
@@ -165,19 +172,17 @@ export async function resolveEvolutionInstance(
     const openInstances = mapped.filter((x) => x.status === 'open');
     const pool = openInstances.length > 0 ? openInstances : mapped;
 
-    // Casa exatamente pelo número do WhatsApp (últimos 8 dígitos para ignorar variação do 9º dígito BR)
+    // Casa ESTRITAMENTE pelo número do WhatsApp (últimos 8 dígitos).
+    // NUNCA cai para instância de outro usuário!
     const wantedTail = phoneTail8(ownPhoneNumber);
-    let chosen = wantedTail
-      ? pool.find(
-          (x) =>
-            phoneTail8(x.ownerJid) === wantedTail ||
-            phoneTail8(x.number) === wantedTail
-        )
-      : undefined;
+    if (!wantedTail) return null;
 
-    if (!chosen) {
-      chosen = pool[0];
-    }
+    const chosen = pool.find(
+      (x) =>
+        phoneTail8(x.ownerJid) === wantedTail ||
+        phoneTail8(x.number) === wantedTail
+    );
+
     if (!chosen) return null;
 
     console.log(
@@ -404,4 +409,153 @@ export async function sendEvolutionWhatsAppStatus(
     instanceName: resolved.instanceName,
     contactsCount: statusJidList.length,
   };
+}
+
+/**
+ * Cria (ou reutiliza) automaticamente uma instância na Evolution API v2.3.8
+ * para QUALQUER número cadastrado no app e retorna o código de pareamento de 8 dígitos.
+ */
+export async function pairEvolutionInstance(
+  desiredInstanceName: string,
+  normalizedPhone: string,
+  apiUrl?: string,
+  apiKey?: string
+): Promise<{
+  instanceName: string;
+  pairingCode: string;
+  alreadyConnected: boolean;
+}> {
+  const baseUrl = (apiUrl || DEFAULT_EVOLUTION_URL).replace(/\/+$/, '');
+  const key = (apiKey || DEFAULT_EVOLUTION_APIKEY).trim();
+
+  // 1. Se este número já estiver conectado em uma instância aberta na Evolution, reutiliza!
+  const existing = await resolveEvolutionInstance(baseUrl, key, undefined, normalizedPhone);
+  if (existing) {
+    return {
+      instanceName: existing.instanceName,
+      pairingCode: 'CONECTADO',
+      alreadyConnected: true,
+    };
+  }
+
+  // 2. Cria a instância exclusiva para este usuário/número
+  await fetchWithTimeout(
+    `${baseUrl}/instance/create`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key },
+      body: JSON.stringify({
+        instanceName: desiredInstanceName,
+        number: normalizedPhone,
+        integration: 'WHATSAPP-BAILEYS',
+        qrcode: true,
+      }),
+    },
+    REQUEST_TIMEOUT_MS
+  ).catch(() => {});
+
+  // 3. Solicita o código de pareamento de 8 dígitos para o número informado
+  const connectRes = await fetchWithTimeout(
+    `${baseUrl}/instance/connect/${encodeURIComponent(
+      desiredInstanceName
+    )}?number=${encodeURIComponent(normalizedPhone)}`,
+    {
+      method: 'GET',
+      headers: { apikey: key },
+    },
+    REQUEST_TIMEOUT_MS
+  );
+
+  if (!connectRes.ok) {
+    throw new Error(
+      `Evolution API HTTP ${connectRes.status} ao gerar código de pareamento.`
+    );
+  }
+
+  const data = (await connectRes.json()) as {
+    pairingCode?: string;
+    code?: string;
+  };
+  const pairingCode = (data.pairingCode || '').trim();
+
+  if (!pairingCode) {
+    throw new Error(
+      'Evolution API não retornou o código de pareamento de 8 dígitos. Tente novamente em alguns segundos.'
+    );
+  }
+
+  return {
+    instanceName: desiredInstanceName,
+    pairingCode,
+    alreadyConnected: false,
+  };
+}
+
+/**
+ * Lista todos os grupos reais de uma instância conectada na Evolution API v2.3.8.
+ */
+export async function listEvolutionGroups(
+  instanceName: string,
+  apiUrl?: string,
+  apiKey?: string
+): Promise<{
+  connected: boolean;
+  groups: Array<{ id: string; name: string; participantsCount: number }>;
+}> {
+  const baseUrl = (apiUrl || DEFAULT_EVOLUTION_URL).replace(/\/+$/, '');
+  const key = (apiKey || DEFAULT_EVOLUTION_APIKEY).trim();
+
+  try {
+    const res = await fetchWithTimeout(
+      `${baseUrl}/group/fetchAllGroups/${encodeURIComponent(
+        instanceName
+      )}?getParticipants=false`,
+      {
+        method: 'GET',
+        headers: { apikey: key },
+      },
+      REQUEST_TIMEOUT_MS
+    );
+
+    if (!res.ok) {
+      return { connected: false, groups: [] };
+    }
+
+    const payload = (await res.json()) as unknown;
+    const list = Array.isArray(payload) ? payload : [];
+    const groups = list
+      .map((g: any) => ({
+        id: String(g?.id || ''),
+        name: String(g?.subject || g?.name || 'Grupo sem nome'),
+        participantsCount: Number(g?.size || g?.participants?.length || 0),
+      }))
+      .filter((g) => g.id.endsWith('@g.us'))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return { connected: true, groups };
+  } catch (err) {
+    console.warn(`[EvolutionStatus] Falha ao listar grupos de "${instanceName}":`, err);
+    return { connected: false, groups: [] };
+  }
+}
+
+/**
+ * Remove uma instância criada automaticamente pelo app ("ofertapro_*") ao desconectar.
+ */
+export async function deleteEvolutionInstance(
+  instanceName: string,
+  apiUrl?: string,
+  apiKey?: string
+): Promise<void> {
+  if (!instanceName.startsWith('ofertapro_')) return;
+  const baseUrl = (apiUrl || DEFAULT_EVOLUTION_URL).replace(/\/+$/, '');
+  const key = (apiKey || DEFAULT_EVOLUTION_APIKEY).trim();
+  await fetchWithTimeout(
+    `${baseUrl}/instance/delete/${encodeURIComponent(instanceName)}`,
+    {
+      method: 'DELETE',
+      headers: { apikey: key },
+    },
+    20_000
+  ).catch(() => {});
 }

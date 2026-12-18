@@ -1,6 +1,9 @@
 import { DistributionChannel, Offer, WhatsAppAccount } from '../types';
 import { renderStatusCaption } from './copyGenerator';
-import { sendEvolutionWhatsAppStatus } from './evolutionStatus';
+import {
+  registerPublicStoryArt,
+  sendEvolutionWhatsAppStatus,
+} from './evolutionStatus';
 import { generateOfferStoryArtBuffer } from './storyArtGenerator';
 import { sendBaileysImage } from './whatsappBaileys';
 
@@ -147,17 +150,22 @@ async function sendViaWhatsAppAccount(
     headers['Client-Token'] = account.apiToken;
   }
 
+  const mediaUrl =
+    storyArtBuffer && storyArtBuffer.length > 0
+      ? registerPublicStoryArt(storyArtBuffer)
+      : offer.imageUrl;
+
   const payload =
     account.provider === 'evolution_webhook'
       ? {
           number: channel.targetId,
           mediatype: 'image',
-          media: offer.imageUrl,
+          media: mediaUrl,
           caption,
         }
       : {
           phone: channel.targetId,
-          image: offer.imageUrl,
+          image: mediaUrl,
           caption,
           link: offer.affiliateUrl,
         };

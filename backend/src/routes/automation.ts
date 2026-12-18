@@ -5,6 +5,12 @@ import { searchOffersAcrossStores } from '../providers';
 import { renderOfferCaption, renderStatusCaption } from '../services/copyGenerator';
 import { dispatchToChannels, sendWhatsAppStatus } from '../services/dispatcher';
 import {
+  deleteEvolutionInstance,
+  getDefaultEvolutionConfig,
+  listEvolutionGroups,
+  pairEvolutionInstance,
+} from '../services/evolutionStatus';
+import {
   isWithinBrazilBusinessHours,
   processDueScheduledPosts,
   runContinuousAutopilotForUser,
@@ -167,51 +173,43 @@ automationRouter.post('/whatsapp-accounts/pair', async (req: AuthenticatedReques
       return;
     }
 
-    const instanceName = `ofertapro_${user.id.slice(0, 6)}_${normalizedPhone.slice(-4)}`;
-    const evoUrl = (process.env.EVOLUTION_API_URL || '').replace(/\/+$/, '');
-    const evoKey = process.env.EVOLUTION_API_KEY || '';
+    const desiredInstanceName = `ofertapro_${user.id.slice(0, 6)}_${normalizedPhone.slice(-4)}`;
+    const evoCfg = getDefaultEvolutionConfig();
+
+    let pairingCode = '';
+    let resolvedInstanceName = desiredInstanceName;
+    let alreadyConnected = false;
+    let usedProvider: WhatsAppProviderType = 'evolution_webhook';
+    let mode: 'live' | 'demo' = 'live';
+
+    try {
+      const evoPair = await pairEvolutionInstance(
+        desiredInstanceName,
+        normalizedPhone,
+        evoCfg.baseUrl,
+        evoCfg.apiKey
+      );
+      pairingCode = evoPair.pairingCode;
+      resolvedInstanceName = evoPair.instanceName;
+      alreadyConnected = evoPair.alreadyConnected;
+    } catch (evoErr) {
+      console.warn(
+        '[Automation] Evolution API indisponível no pareamento, usando fallback Baileys:',
+        evoErr
+      );
+      usedProvider = 'baileys_native';
+    }
 
     const account = dbStore.addWhatsAppAccount(user.id, {
       label: (label || `WhatsApp ${normalizedPhone.slice(-4)}`).trim(),
       phoneNumber: normalizedPhone,
-      provider: evoUrl && evoKey ? 'evolution_webhook' : 'baileys_native',
-      apiUrl: evoUrl,
-      apiToken: evoKey,
-      instanceName,
+      provider: usedProvider,
+      apiUrl: usedProvider === 'evolution_webhook' ? evoCfg.baseUrl : '',
+      apiToken: usedProvider === 'evolution_webhook' ? evoCfg.apiKey : '',
+      instanceName: resolvedInstanceName,
     });
 
-    let pairingCode = '';
-    let mode: 'live' | 'demo' = 'live';
-
-    if (evoUrl && evoKey) {
-      await fetch(`${evoUrl}/instance/create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: evoKey },
-        body: JSON.stringify({
-          instanceName,
-          number: normalizedPhone,
-          integration: 'WHATSAPP-BAILEYS',
-          qrcode: false,
-        }),
-      }).catch(() => {});
-
-      const connectRes = await fetch(
-        `${evoUrl}/instance/connect/${encodeURIComponent(instanceName)}?number=${normalizedPhone}`,
-        {
-          method: 'GET',
-          headers: { apikey: evoKey },
-        }
-      );
-
-      if (connectRes.ok) {
-        const data = (await connectRes.json()) as {
-          pairingCode?: string;
-          code?: string;
-        };
-        pairingCode = data.pairingCode || data.code || '';
-      }
-    } else {
-      // Motor nativo Baileys embutido (100% grátis — gera código REAL do WhatsApp!)
+    if (usedProvider === 'baileys_native') {
       const paired = await requestBaileysPairingCode(account.id, normalizedPhone);
       pairingCode = paired.pairingCode;
       mode = 'live';
@@ -225,8 +223,9 @@ automationRouter.post('/whatsapp-accounts/pair', async (req: AuthenticatedReques
       account,
       pairingCode,
       mode,
-      instructions:
-        'Abra o WhatsApp no celular → ⋮ (Mais opções) → Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone e digite este código.',
+      instructions: alreadyConnected
+        ? 'Este número já está conectado na nuvem! Agora você já pode carregar seus grupos e postar no Status automaticamente.'
+        : 'Abra o WhatsApp no celular → ⋮ (Mais opções) → Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone e digite este código.',
     });
   } catch (err) {
     res.status(500).json({
@@ -241,6 +240,17 @@ automationRouter.get('/whatsapp-accounts/:id/groups', async (req: AuthenticatedR
     const accountId = String(req.params.id);
     const accounts = dbStore.listWhatsAppAccounts(req.user!.id);
     const acc = accounts.find((a) => a.id === accountId);
+
+    if (acc && acc.provider === 'evolution_webhook' && acc.instanceName) {
+      const evoGroups = await listEvolutionGroups(
+        acc.instanceName,
+        acc.apiUrl || undefined,
+        acc.apiToken || undefined
+      );
+      res.json(evoGroups);
+      return;
+    }
+
     const groups = await listBaileysGroups(accountId, acc?.phoneNumber || '');
     res.json({
       connected: isBaileysConnected(accountId),
@@ -299,7 +309,18 @@ automationRouter.post('/whatsapp-accounts', (req: AuthenticatedRequest, res) => 
 
 /** DELETE /api/automation/whatsapp-accounts/:id */
 automationRouter.delete('/whatsapp-accounts/:id', (req: AuthenticatedRequest, res) => {
-  dbStore.deleteWhatsAppAccount(req.user!.id, String(req.params.id));
+  const accountId = String(req.params.id);
+  const acc = dbStore
+    .listWhatsAppAccounts(req.user!.id)
+    .find((a) => a.id === accountId);
+  if (acc?.provider === 'evolution_webhook' && acc.instanceName) {
+    deleteEvolutionInstance(
+      acc.instanceName,
+      acc.apiUrl || undefined,
+      acc.apiToken || undefined
+    ).catch(() => {});
+  }
+  dbStore.deleteWhatsAppAccount(req.user!.id, accountId);
   res.json({ ok: true });
 });
 
